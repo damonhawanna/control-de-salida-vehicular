@@ -11,6 +11,7 @@
 <div class="card">
   <div class="section-title" id="form-title">Agregar persona</div>
   <form method="post" action="{{ url_for('personas_guardar') }}" id="person-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     <input type="hidden" name="id" id="p_id">
     <div class="grid grid-4">
       <div class="field" style="grid-column: span 2;">
@@ -56,10 +57,12 @@
         </label>
       </div>
     </div>
+    {% if current_user['rol'] in ['PATRIMONIAL', 'ADMIN'] %}
     <div class="form-actions">
       <button class="btn btn-brand" type="submit">Guardar</button>
       <button class="btn" type="button" onclick="resetForm()">Limpiar</button>
     </div>
+    {% endif %}
   </form>
 </div>
 

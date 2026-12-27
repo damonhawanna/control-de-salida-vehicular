@@ -1,20 +1,194 @@
 {% extends "base.html" %}
-{% block title %}Autorización N° {{ a['numero'] }}{% endblock %}
+{% block title %}Pase N° {{ a['numero'] }}/{{ a['anio'] }}{% endblock %}
 {% block content %}
 <div class="hero-summary">
   <div>
-    <div class="big">Autorización N° {{ a['numero'] }} · {{ a['anio'] }}</div>
+    <div class="big">Pase de salida N° {{ a['numero'] }}/{{ a['anio'] }}</div>
     <div class="sub">
-      <span class="badge badge-{{ a['estado']|lower }}">{{ a['estado'].replace('_',' ') }}</span>
-      &nbsp; {{ a['fecha'] }} · {{ a['hora_salida'] or 'sin hora de salida' }}
+      <span class="badge badge-{{ (a['estado']|lower).replace('í','i') }}">{{ ESTADOS.get(a['estado'], a['estado']) }}</span>
+      &nbsp; {{ a['fecha']|fecha_larga }} · Amarok {{ a['placa'] }}
     </div>
   </div>
   <div class="actions">
-    <a class="btn" href="{{ url_for('duplicar', auth_id=a['id']) }}">Duplicar</a>
-    <a class="btn" href="{{ url_for('editar', auth_id=a['id']) }}">Editar</a>
+    {% if a['estado'] == 'EN_CURSO' %}
+    <a class="btn" href="{{ url_for('rastreo', auth_id=a['id']) }}">📍 Rastreo / Mapa</a>
+    {% endif %}
     <a class="btn" href="{{ url_for('imprimir', auth_id=a['id']) }}" target="_blank">Imprimir / PDF</a>
+    {% if a['estado'] in ['SOLICITADA','PENDIENTE'] and current_user['rol'] in ['CHOFER','ADMIN'] %}
+    <a class="btn alt" href="{{ url_for('duplicar', auth_id=a['id']) }}">Duplicar</a>
+    {% endif %}
   </div>
 </div>
+
+<div class="stepper">
+  {% set actual = 0 if a['estado'] in ['SOLICITADA','PENDIENTE','RECHAZADA','ANULADA'] else (1 if a['estado']=='AUTORIZADA' else (2 if a['estado']=='EN_CURSO' else (3 if a['estado']=='DEVUELTA' else 4))) %}
+  {% for label in ['1 · Solicitud','2 · Autorización','3 · Salida / GPS','4 · Retorno','5 · Cierre'] %}
+    <span class="step {% if loop.index0 == actual %}active{% elif loop.index0 < actual %}done{% endif %}">{{ label }}</span>
+  {% endfor %}
+</div>
+
+{% if a['estado'] in ['SOLICITADA','PENDIENTE'] and current_user['rol'] in ['PATRIMONIAL','ADMIN'] %}
+<div class="card action-card">
+  <div class="section-title">Revisión y autorización · Control Patrimonial</div>
+  <p class="muted" style="font-size:13px;">Verifique los datos de la solicitud antes de autorizar la salida del vehículo.</p>
+  <div class="field">
+    <label>Observación de autorización (opcional)</label>
+    <input type="text" name="autorizacion_obs" form="form-autorizar" placeholder="Ej. Autorizado para comisión oficial">
+  </div>
+  <div class="actions" style="margin-top:14px;">
+    <form id="form-autorizar" method="post" action="{{ url_for('autorizar', auth_id=a['id']) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="btn btn-green" type="submit">✓ Autorizar salida</button>
+    </form>
+    <details>
+      <summary class="btn btn-danger" style="cursor:pointer;">Rechazar solicitud</summary>
+      <form method="post" action="{{ url_for('rechazar', auth_id=a['id']) }}" style="margin-top:10px; max-width:420px;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="field">
+          <label>Motivo del rechazo <span class="required">*</span></label>
+          <input type="text" name="rechazado_motivo" required placeholder="Indique el motivo">
+        </div>
+        <button class="btn btn-danger" type="submit" style="margin-top:10px;">Confirmar rechazo</button>
+      </form>
+    </details>
+  </div>
+</div>
+{% endif %}
+
+{% if a['estado'] == 'AUTORIZADA' %}
+{% if current_user['rol'] in ['CHOFER','ADMIN'] %}
+<div class="card action-card">
+  <div class="section-title">Iniciar salida · Chofer</div>
+  <p class="muted" style="font-size:13px;">
+    Autorizada por {{ (user_by_id(a['autorizado_por'])['nombre'] if user_by_id(a['autorizado_por']) else 'Control Patrimonial') }}
+    el {{ a['autorizado_at'] or '-' }}. Confirme los datos al retirar la camioneta de la sede.
+  </p>
+  <form method="post" action="{{ url_for('iniciar', auth_id=a['id']) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="grid grid-3">
+      <div class="field">
+        <label>Hora de salida <span class="required">*</span></label>
+        <div class="input-row">
+          <input type="time" name="hora_salida" id="hora_salida" value="{{ a['hora_salida'] or '' }}" required>
+          <button class="btn" type="button" onclick="setNow('hora_salida')">Ahora</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Km salida (sede principal) <span class="required">*</span></label>
+        <input type="number" name="km_salida" value="{{ a['km_salida'] or '' }}" min="0" required placeholder="Lectura real del odómetro">
+        {% if a['km_salida'] %}<span class="help">Estimado en solicitud: {{ a['km_salida'] }}</span>{% endif %}
+      </div>
+      <div class="field">
+        <label>Celular de contacto</label>
+        <input type="text" value="{{ a['celular_chofer'] or a['conductor_celular'] or '-' }}" readonly>
+      </div>
+    </div>
+    <div class="section-title" style="margin-top:18px;">Accesorios entregados (salida)</div>
+    <div class="check-group">
+      <label><input type="checkbox" name="extintor_salida" {% if a['extintor_salida'] %}checked{% endif %}> Extintor</label>
+      <label><input type="checkbox" name="tarjeta_propiedad_salida" {% if a['tarjeta_propiedad_salida'] %}checked{% endif %}> Tarjeta de propiedad</label>
+      <label><input type="checkbox" name="llave_ruedas_gato_salida" {% if a['llave_ruedas_gato_salida'] %}checked{% endif %}> Llave de ruedas y gato</label>
+      <label><input type="checkbox" name="llave_contacto_salida" {% if a['llave_contacto_salida'] %}checked{% endif %}> Llave de contacto</label>
+    </div>
+    <label class="consent-box">
+      <input type="checkbox" name="gps_consent" required>
+      <span>Autorizo el registro de geolocalización de mi celular durante esta comisión de servicio,
+      para el monitoreo del recorrido de la Amarok por Control Patrimonial (Ley N° 29733).
+      El registro se conserva solo por el plazo institucional y es de acceso restringido.</span>
+    </label>
+    <div class="form-actions" style="margin-top:14px;">
+      <button class="btn btn-green" type="submit">▶ Iniciar salida y activar rastreo</button>
+    </div>
+  </form>
+</div>
+{% else %}
+<div class="note">Esperando que el chofer confirme la salida e inicie el rastreo.</div>
+{% endif %}
+{% endif %}
+
+{% if a['estado'] == 'EN_CURSO' %}
+{% if current_user['rol'] in ['CHOFER','ADMIN'] %}
+<div class="card action-card">
+  <div class="section-title">Registrar retorno a la entidad · Chofer</div>
+  <p class="muted" style="font-size:13px;">
+    Complete al llegar con la camioneta a la sede. Se notificará a Control Patrimonial para cerrar el pase.
+  </p>
+  <form method="post" action="{{ url_for('devolver', auth_id=a['id']) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="grid grid-3">
+      <div class="field">
+        <label>Fecha de llegada <span class="required">*</span></label>
+        <input type="date" name="fecha_devolucion" value="{{ a['fecha'] or '' }}" required>
+      </div>
+      <div class="field">
+        <label>Hora de llegada <span class="required">*</span></label>
+        <div class="input-row">
+          <input type="time" name="hora_devolucion" value="{{ '' }}" required>
+          <button class="btn" type="button" onclick="setNow('hora_devolucion')">Ahora</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Km de llegada (sede) <span class="required">*</span></label>
+        <input type="number" name="km_llegada" value="{{ a['km_salida'] or '' }}" min="{{ a['km_salida'] or 0 }}" required>
+        <span class="help">Km salida registrado: {{ a['km_salida'] or '-' }}</span>
+      </div>
+    </div>
+    <div class="section-title" style="margin-top:18px;">Accesorios verificados al retorno</div>
+    <div class="check-group">
+      <label><input type="checkbox" name="extintor_devolucion" checked> Extintor</label>
+      <label><input type="checkbox" name="tarjeta_propiedad_devolucion" checked> Tarjeta de propiedad</label>
+      <label><input type="checkbox" name="llave_ruedas_gato_devolucion" checked> Llave de ruedas y gato</label>
+      <label><input type="checkbox" name="llave_contacto_devolucion" checked> Llave de contacto</label>
+    </div>
+    <div class="field" style="margin-top:10px;">
+      <label>Observaciones de devolución / novedades del viaje</label>
+      <textarea name="observaciones_devolucion" rows="2" placeholder="Estado del vehículo, incidentes, combustible, etc."></textarea>
+    </div>
+    <div class="form-actions" style="margin-top:14px;">
+      <button class="btn btn-brand" type="submit">✓ Registrar retorno</button>
+      <a class="btn" href="{{ url_for('rastreo', auth_id=a['id']) }}">Ver rastreo</a>
+    </div>
+  </form>
+</div>
+{% else %}
+<div class="note">Vehículo en comisión. <a href="{{ url_for('rastreo', auth_id=a['id']) }}">Abrir monitoreo en vivo →</a></div>
+{% endif %}
+{% endif %}
+
+{% if a['estado'] == 'DEVUELTA' and current_user['rol'] in ['PATRIMONIAL','ADMIN'] %}
+<div class="card action-card">
+  <div class="section-title">Conformación y cierre · Control Patrimonial</div>
+  <p class="muted" style="font-size:13px;">
+    Valide kilometraje, accesorios y recorrido GPS ({{ puntos_gps }} puntos · {{ '%.1f'|format(km_gps) }} km estimados).
+    Al cerrar, el pase se congela con huella SHA-256 y ya no podrá modificarse.
+  </p>
+  <div class="field">
+    <label>Observación de conformación (opcional)</label>
+    <input type="text" name="conformacion_obs" form="form-cerrar" placeholder="Ej. Conforme, sin novedades">
+  </div>
+  <div class="actions" style="margin-top:14px;">
+    <form id="form-cerrar" method="post" action="{{ url_for('cerrar', auth_id=a['id']) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="btn btn-green" type="submit">✓ Conformar y cerrar ciclo</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+{% if a['estado'] in ['SOLICITADA','PENDIENTE','AUTORIZADA','EN_CURSO','DEVUELTA'] and current_user['rol'] in ['PATRIMONIAL','ADMIN'] %}
+<details style="margin:12px 0;">
+  <summary class="muted" style="font-size:12px; cursor:pointer;">Anular este pase</summary>
+  <form method="post" action="{{ url_for('anular', auth_id=a['id']) }}" style="max-width:440px; margin-top:8px;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="field"><label>Motivo de anulación</label><input type="text" name="motivo" required></div>
+    <button class="btn btn-danger btn-sm" type="submit" style="margin-top:8px;">Anular</button>
+  </form>
+</details>
+{% endif %}
+
+{% if a['estado'] == 'RECHAZADA' or a['estado'] == 'ANULADA' %}
+<div class="flash flash-error">Motivo: {{ a['rechazado_motivo'] or 'Sin motivo registrado' }}</div>
+{% endif %}
 
 <div class="grid grid-2">
   <div class="card">
@@ -22,10 +196,10 @@
     <div class="kv">
       <div class="k">Nombres</div><div class="v big-value">{{ a['conductor_nombre'] or '-' }}</div>
       <div class="k">Cargo</div><div class="v">{{ a['conductor_cargo'] or '-' }}</div>
-      <div class="k">DNI</div><div class="v">{{ a['conductor_dni'] or '-' }}</div>
-      <div class="k">Código modular</div><div class="v">{{ a['conductor_codigo_modular'] or '-' }}</div>
+      <div class="k">DNI / Código modular</div><div class="v">{{ a['conductor_dni'] or '-' }} / {{ a['conductor_codigo_modular'] or '-' }}</div>
       <div class="k">Licencia</div><div class="v">{{ a['conductor_licencia'] or '-' }} {% if a['conductor_licencia_clase'] %}(Clase {{ a['conductor_licencia_clase'] }}){% endif %}</div>
-      <div class="k">Celular</div><div class="v">{{ a['celular_chofer'] or '-' }}</div>
+      <div class="k">Celular</div><div class="v">{{ a['celular_chofer'] or a['conductor_celular'] or '-' }}</div>
+      <div class="k">Solicitado por</div><div class="v">{{ (user_by_id(a['solicitado_por'])['nombre'] if user_by_id(a['solicitado_por']) else 'Carga histórica') }}</div>
     </div>
   </div>
   <div class="card">
@@ -33,10 +207,10 @@
     <div class="kv">
       <div class="k">Ubicación</div><div class="v">{{ [a['distrito'], a['provincia'], a['region']]|select|join(' / ') or '-' }}</div>
       <div class="k">Lugar de destino</div><div class="v big-value">{{ a['lugar_destino'] or '-' }}</div>
-      <div class="k">Km salida (sede)</div><div class="v">{{ a['km_salida'] or '-' }}</div>
-      <div class="k">Km llegada (destino)</div><div class="v">{{ a['km_llegada'] or '-' }}</div>
       <div class="k">Memorándum</div><div class="v">{{ a['memo_nro'] or '-' }} {% if a['memo_texto'] %}/ {{ a['memo_texto'] }}{% endif %}</div>
       <div class="k">Hora salida</div><div class="v">{{ a['hora_salida'] or '-' }}</div>
+      <div class="k">Km salida (sede)</div><div class="v">{{ a['km_salida'] or '-' }}</div>
+      <div class="k">Km llegada</div><div class="v">{{ a['km_llegada'] or '-' }}</div>
     </div>
   </div>
 </div>
@@ -57,26 +231,53 @@
     </div>
   </div>
   <div class="card">
-    <div class="section-title">Devolución</div>
+    <div class="section-title">Devolución y rastreo</div>
     <div class="kv">
-      <div class="k">Fecha</div><div class="v">{{ a['fecha_devolucion']|fecha_larga if a['fecha_devolucion'] else '-' }}</div>
-      <div class="k">Hora</div><div class="v">{{ a['hora_devolucion'] or '-' }}</div>
+      <div class="k">Fecha / Hora llegada</div><div class="v">{{ (a['fecha_devolucion']|fecha_larga if a['fecha_devolucion'] else '-') }} · {{ a['hora_devolucion'] or '-' }}</div>
       <div class="k">Observaciones</div><div class="v" style="white-space:pre-wrap;">{{ a['observaciones_devolucion'] or '-' }}</div>
+      <div class="k">Rastreo GPS</div><div class="v">{{ puntos_gps }} puntos · {{ '%.1f'|format(km_gps) }} km estimados {% if a['gps_consent_at'] %}· consentimiento {{ a['gps_consent_at'] }}{% endif %}</div>
+      <div class="k">Conformación</div><div class="v" style="white-space:pre-wrap;">{{ a['conformacion_obs'] or (a['cerrado_at'] or 'Pendiente') }}</div>
+      {% if doc %}
+      <div class="k">Huella del documento</div><div class="v"><code style="font-size:11px;">SHA-256 {{ doc['sha256'][:24] }}…</code></div>
+      {% endif %}
     </div>
   </div>
 </div>
 
-<div class="card">
-  <div class="section-title">Checklist de accesorios</div>
-  <table>
-    <thead><tr><th>Accesorio</th><th>Salida</th><th>Devolución</th></tr></thead>
-    <tbody>
-      <tr><td>Extintor</td><td>{{ 'Sí' if a['extintor_salida'] else 'No' }}</td><td>{{ 'Sí' if a['extintor_devolucion'] else 'No' }}</td></tr>
-      <tr><td>Tarjeta de propiedad</td><td>{{ 'Sí' if a['tarjeta_propiedad_salida'] else 'No' }}</td><td>{{ 'Sí' if a['tarjeta_propiedad_devolucion'] else 'No' }}</td></tr>
-      <tr><td>Llave de ruedas y gato</td><td>{{ 'Sí' if a['llave_ruedas_gato_salida'] else 'No' }}</td><td>{{ 'Sí' if a['llave_ruedas_gato_devolucion'] else 'No' }}</td></tr>
-      <tr><td>Llave de contacto</td><td>{{ 'Sí' if a['llave_contacto_salida'] else 'No' }}</td><td>{{ 'Sí' if a['llave_contacto_devolucion'] else 'No' }}</td></tr>
-    </tbody>
-  </table>
-  <div class="muted" style="font-size:12px; margin-top:12px;">Creado: {{ a['created_at'] }} · Actualizado: {{ a['updated_at'] }}</div>
+<div class="grid grid-2">
+  <div class="card">
+    <div class="section-title">Línea de tiempo (auditoría)</div>
+    {% if historial %}
+    <table>
+      <thead><tr><th>Fecha</th><th>Acción</th><th>Usuario</th></tr></thead>
+      <tbody>
+        {% for h in historial %}
+        <tr>
+          <td style="white-space:nowrap; font-size:12px;">{{ h['created_at'] }}</td>
+          <td><strong>{{ h['action'] }}</strong>{% if h['from_estado'] %} <span class="muted">({{ h['from_estado'] }} → {{ h['to_estado'] or '' }})</span>{% endif %}{% if h['detalle'] %}<div class="muted" style="font-size:12px;">{{ h['detalle'] }}</div>{% endif %}</td>
+          <td style="font-size:12px;">{{ h['usuario_nombre'] or h['user_id'] or 'Sistema' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<p class="muted" style="font-size:13px;">Registro histórico (sin eventos del nuevo flujo).</p>{% endif %}
+  </div>
+  <div class="card">
+    <div class="section-title">Notificaciones por correo</div>
+    {% if avisos %}
+    <table>
+      <thead><tr><th>Fecha</th><th>Destinatario</th><th>Estado</th></tr></thead>
+      <tbody>
+        {% for n in avisos %}
+        <tr>
+          <td style="font-size:12px; white-space:nowrap;">{{ n['created_at'] }}</td>
+          <td style="font-size:12px;">{{ n['destinatario'] }}<div class="muted">{{ n['asunto'][:60] }}</div>{% if n['error'] %}<div style="color:#b91c1c; font-size:11px;">{{ n['error'][:90] }}</div>{% endif %}</td>
+          <td><span class="badge badge-{{ 'cerrada' if n['estado']=='ENVIADO' else ('pendiente' if n['estado']=='PENDIENTE' else 'rechazada') }}">{{ n['estado'] }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<p class="muted" style="font-size:13px;">Sin avisos registrados aún.</p>{% endif %}
+  </div>
 </div>
 {% endblock %}

@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Solicitar autorización{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Solicitar autorización de salida</h1>
+    <p>Los datos del chofer, vehículo y ubicación se completan automáticamente. Solo revise y complete el viaje.</p>
+  </div>
+  <a class="btn" href="{{ url_for('index') }}">← Volver</a>
+</div>
+
+<div class="stepper">
+  <span class="step active">1 · Solicitud (Chofer)</span>
+  <span class="step">2 · Autorización (Patrimonial)</span>
+  <span class="step">3 · Salida y rastreo</span>
+  <span class="step">4 · Retorno (Chofer)</span>
+  <span class="step">5 · Cierre (Patrimonial)</span>
+</div>
+
+<form method="post" class="card">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <input type="hidden" name="numero" value="{{ a['numero'] }}">
+  <input type="hidden" name="vehicle_id" value="{{ a['vehicle_id'] or 1 }}">
+  {% if a.get('duplicada_de') %}
+  <div class="note" style="margin-bottom:14px;">Datos tomados del pase N° {{ a['duplicada_de'] }}. Revise antes de enviar.</div>
+  {% endif %}
+
+  <div class="section-title">Datos autocompletados (no editable)</div>
+  <div class="grid grid-3">
+    {% for p in people %}
+      {% if (a['conductor_id']|string) == (p['id']|string) %}
+      <div class="field"><label>Conductor</label><input type="text" value="{{ p['nombres'] }}" readonly></div>
+      <div class="field"><label>DNI / Licencia</label><input type="text" value="{{ p['dni'] or '' }} · {{ p['licencia_nro'] or '' }} ({{ p['licencia_clase'] or '' }})" readonly></div>
+      <div class="field"><label>Cargo</label><input type="text" value="{{ p['cargo'] or '' }}" readonly></div>
+      {% endif %}
+    {% endfor %}
+  </div>
+  <div class="grid grid-3" style="margin-top:14px;">
+    {% for v in vehicles %}
+      {% if (a['vehicle_id']|string) == (v['id']|string) %}
+      <div class="field"><label>Vehículo</label><input type="text" value="{{ v['placa'] }} · {{ v['detalle_bien'] or '' }}" readonly></div>
+      <div class="field"><label>Código patrimonial</label><input type="text" value="{{ v['codigo_patrimonial'] or '' }}" readonly></div>
+      {% endif %}
+    {% endfor %}
+    <div class="field"><label>Ubicación (sede)</label><input type="text" value="{{ a['distrito'] }} / {{ a['provincia'] }} / {{ a['region'] }}" readonly></div>
+  </div>
+
+  <div class="hr"></div>
+  <div class="section-title">Datos del viaje a completar</div>
+  <div class="grid grid-4">
+    <div class="field">
+      <label>Fecha de la salida <span class="required">*</span></label>
+      <input type="date" name="fecha" value="{{ a['fecha'] }}" required>
+    </div>
+    <div class="field">
+      <label>Hora estimada de salida <span class="required">*</span></label>
+      <div class="input-row">
+        <input type="time" name="hora_salida" id="hora_salida" value="{{ a['hora_salida'] or '' }}" required>
+        <button class="btn" type="button" onclick="setNow('hora_salida')">Ahora</button>
+      </div>
+    </div>
+    <div class="field">
+      <label>Memorándum N°</label>
+      <input type="text" name="memo_nro" value="{{ a['memo_nro'] or '' }}" placeholder="Ej. 1174">
+      <span class="help">{{ a['memo_texto'] or '' }}</span>
+    </div>
+    <div class="field">
+      <label>Celular del chofer</label>
+      <input type="text" name="celular_chofer" id="celular_chofer" value="{{ a['celular_chofer'] or '' }}" placeholder="Para contacto y avisos">
+    </div>
+  </div>
+
+  <div class="field" style="margin-top:14px;">
+    <label>Lugar de destino <span class="required">*</span></label>
+    <input type="text" name="lugar_destino" value="{{ a['lugar_destino'] or '' }}" required placeholder="Ej. I.E. Juan Velazco Alvarado - Antacalla, Anco">
+  </div>
+  <div class="field" style="margin-top:14px;">
+    <label>Detalle del trabajo / motivo <span class="required">*</span></label>
+    <textarea name="motivo" rows="3" required placeholder="Describa la comisión de servicio, actividades o traslado...">{{ a['motivo'] or '' }}</textarea>
+  </div>
+
+  <div class="grid grid-2" style="margin-top:14px;">
+    <div class="field">
+      <label>Kilometraje estimado de salida (sede)</label>
+      <div class="input-row">
+        <input type="number" name="km_salida" id="km_salida" value="{{ a['km_salida'] or '' }}" min="0" placeholder="Se confirma al salir">
+        {% if a.get('ultimo_km') %}
+        <button class="btn" type="button" onclick="document.getElementById('km_salida').value='{{ a['ultimo_km'] }}'">Últ. {{ a['ultimo_km'] }}</button>
+        {% endif %}
+      </div>
+      <span class="help">Sugerencia por continuidad: {{ a.get('ultimo_km') or 'sin registro previo' }}. Se valida al iniciar la salida.</span>
+    </div>
+    <div class="field">
+      <label>Solicitante (opcional, si es otro servidor)</label>
+      <input type="text" name="solicitante_nombre" value="{{ a['solicitante_nombre'] or '' }}" placeholder="Nombre de quien solicita el vehículo">
+    </div>
+  </div>
+
+  <div class="form-actions">
+    <button class="btn btn-brand" type="submit">Enviar solicitud a Control Patrimonial</button>
+    <a class="btn" href="{{ url_for('index') }}">Cancelar</a>
+    <span class="muted" style="font-size:12px; margin-left:auto;">Recibirá un correo cuando sea autorizada</span>
+  </div>
+</form>
+{% endblock %}

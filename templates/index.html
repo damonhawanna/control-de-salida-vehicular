@@ -1,46 +1,58 @@
 {% extends "base.html" %}
-{% block title %}Autorizaciones{% endblock %}
+{% block title %}Pases de salida{% endblock %}
 {% block content %}
+{% if en_curso and current_user['rol'] in ['PATRIMONIAL', 'ADMIN'] %}
+<div class="live-banner">
+  <div>
+    <span class="pulse"></span> <strong>Salida EN CURSO · N° {{ en_curso['numero'] }}/{{ en_curso['anio'] }}</strong>
+    <div style="font-size:12px; opacity:.9;">La camioneta está en comisión y el chofer puede estar enviando ubicación.</div>
+  </div>
+  <a class="btn" href="{{ url_for('rastreo', auth_id=en_curso['id']) }}">Ver rastreo en vivo →</a>
+</div>
+{% endif %}
+
 <div class="page-header">
   <div>
-    <h1>Autorizaciones de salida</h1>
-    <p>Registro y control de la camioneta oficial · UGEL Churcampa</p>
+    <h1>Pases de salida</h1>
+    <p>
+      {% if current_user['rol'] == 'CHOFER' %}
+      Sus solicitudes y autorizaciones de la camioneta oficial.
+      {% else %}
+      Solicitudes, autorizaciones, monitoreo y cierre del ciclo documental.
+      {% endif %}
+    </p>
   </div>
-  <div class="actions">
-    <a class="btn btn-green" href="{{ url_for('nueva') }}">+ Nueva autorización</a>
-  </div>
+  {% if current_user['rol'] in ['CHOFER', 'ADMIN'] %}
+  <a class="btn btn-green" href="{{ url_for('nueva') }}">+ Solicitar autorización</a>
+  {% endif %}
 </div>
 
-<div class="stats">
-  <div class="stat total"><div class="n">{{ total }}</div><div class="l">Total registradas</div></div>
-  <div class="stat pendiente"><div class="n">{{ counts.get('PENDIENTE', 0) }}</div><div class="l">Pendientes</div></div>
-  <div class="stat en_curso"><div class="n">{{ counts.get('EN_CURSO', 0) }}</div><div class="l">En curso</div></div>
-  <div class="stat devuelto"><div class="n">{{ counts.get('DEVUELTO', 0) }}</div><div class="l">Devueltas</div></div>
+<div class="stats" style="grid-template-columns:repeat(6,minmax(0,1fr));">
+  <div class="stat total"><div class="n">{{ total }}</div><div class="l">Total</div></div>
+  <div class="stat pendiente"><div class="n">{{ counts.get('SOLICITADA',0) + counts.get('PENDIENTE',0) }}</div><div class="l">Solicitadas</div></div>
+  <div class="stat autorizada"><div class="n">{{ counts.get('AUTORIZADA',0) }}</div><div class="l">Autorizadas</div></div>
+  <div class="stat en_curso"><div class="n">{{ counts.get('EN_CURSO',0) }}</div><div class="l">En curso</div></div>
+  <div class="stat devuelto"><div class="n">{{ counts.get('DEVUELTA',0) }}</div><div class="l">Devueltas</div></div>
+  <div class="stat cerrada"><div class="n">{{ counts.get('CERRADA',0) }}</div><div class="l">Cerradas</div></div>
 </div>
 
 <div class="card">
   <form class="filters" method="get">
-    <div class="field" style="min-width:280px; flex:1;">
+    <div class="field" style="min-width:260px; flex:1;">
       <label>Buscar</label>
-      <input type="text" name="q" value="{{ q }}" placeholder="N°, memo, conductor, destino, distrito, celular, placa...">
+      <input type="text" name="q" value="{{ q }}" placeholder="N°, memo, destino, distrito, conductor, celular...">
     </div>
     <div class="field" style="min-width:170px;">
       <label>Estado</label>
       <select name="estado">
         <option value="">Todos</option>
-        <option value="PENDIENTE" {% if estado=='PENDIENTE' %}selected{% endif %}>Pendiente</option>
-        <option value="EN_CURSO" {% if estado=='EN_CURSO' %}selected{% endif %}>En curso</option>
-        <option value="DEVUELTO" {% if estado=='DEVUELTO' %}selected{% endif %}>Devuelto</option>
+        {% for k, label in ESTADOS.items() %}
+        <option value="{{ k }}" {% if estado==k %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
       </select>
     </div>
-    <div class="field">
-      <label>&nbsp;</label>
-      <button class="btn btn-brand" type="submit">Buscar</button>
-    </div>
-    <div class="field">
-      <label>&nbsp;</label>
-      <a class="btn" href="{{ url_for('index') }}">Limpiar</a>
-    </div>
+    <div class="field"><label>&nbsp;</label><button class="btn btn-brand" type="submit">Buscar</button></div>
+    <div class="field"><label>&nbsp;</label><a class="btn" href="{{ url_for('index') }}">Limpiar</a></div>
   </form>
 
   <div style="overflow:auto;">
@@ -48,48 +60,52 @@
     <thead>
       <tr>
         <th>N° / Fecha</th>
-        <th>Conductor</th>
-        <th>Destino</th>
+        <th>Destino y motivo</th>
+        <th>Horario</th>
         <th>Kilometraje</th>
         <th>Estado</th>
-        <th style="min-width:215px;">Acciones</th>
+        <th style="min-width:230px;">Acciones</th>
       </tr>
     </thead>
     <tbody>
       {% for r in rows %}
       <tr>
-        <td>
-          <strong style="font-size:16px;">N° {{ r['numero'] }}</strong>
+        <td style="white-space:nowrap;">
+          <strong style="font-size:16px;">N° {{ r['numero'] }}/{{ r['anio'] }}</strong>
           <div class="muted" style="font-size:12px;">{{ r['fecha'] }} · Memo {{ r['memo_nro'] or '-' }}</div>
         </td>
-        <td>
-          <div><strong>{{ r['conductor_nombre'] or r['solicitante_nombre'] or '-' }}</strong></div>
-          <div class="muted" style="font-size:12px;">{{ r['placa'] }}{% if r['celular_chofer'] %} · {{ r['celular_chofer'] }}{% endif %}</div>
+        <td style="max-width:340px;">
+          <div><strong>{{ r['lugar_destino'] or 'Sin destino' }}</strong></div>
+          <div class="muted" style="font-size:12px;">{{ (r['motivo'] or '')[:110] }}</div>
         </td>
-        <td style="max-width:320px;">
-          <div>{{ r['lugar_destino'] or (r['motivo'] or '-')[:90] }}</div>
-          {% if r['distrito'] or r['provincia'] or r['region'] %}
-          <div class="muted" style="font-size:12px;">{{ [r['distrito'], r['provincia'], r['region']]|select|join(' / ') }}</div>
-          {% endif %}
+        <td style="white-space:nowrap; font-size:13px;">
+          <div>Salida: {{ r['hora_salida'] or '—' }}</div>
+          <div>Llegada: {{ r['hora_devolucion'] or '—' }}</div>
         </td>
         <td style="white-space:nowrap;">
           {% if r['km_salida'] or r['km_llegada'] %}
-          <div><strong>{{ r['km_salida'] or '—' }}</strong> → {{ r['km_llegada'] or '—' }}</div>
-          <div class="muted" style="font-size:12px;">Salida → Llegada</div>
+          <strong>{{ r['km_salida'] or '—' }}</strong> → {{ r['km_llegada'] or '—' }}
           {% else %}<span class="muted">—</span>{% endif %}
         </td>
-        <td><span class="badge badge-{{ r['estado']|lower }}">{{ r['estado'].replace('_',' ') }}</span></td>
+        <td>
+          <span class="badge badge-{{ (r['estado']|lower).replace('í','i') }}">
+            {{ ESTADOS.get(r['estado'], r['estado']) }}
+          </span>
+        </td>
         <td>
           <div class="actions">
-            <a class="btn btn-sm btn-green" href="{{ url_for('imprimir', auth_id=r['id']) }}" target="_blank">Imprimir</a>
-            <a class="btn btn-sm" href="{{ url_for('ver', auth_id=r['id']) }}">Ver</a>
-            <a class="btn btn-sm" href="{{ url_for('duplicar', auth_id=r['id']) }}" title="Crear nueva salida con los datos reutilizables">Duplicar</a>
-            <a class="btn btn-sm" href="{{ url_for('editar', auth_id=r['id']) }}">Editar</a>
+            <a class="btn btn-sm btn-brand" href="{{ url_for('ver', auth_id=r['id']) }}">Abrir</a>
+            {% if r['estado'] == 'EN_CURSO' %}
+            <a class="btn btn-sm btn-green" href="{{ url_for('rastreo', auth_id=r['id']) }}">Rastreo</a>
+            {% endif %}
+            <a class="btn btn-sm" href="{{ url_for('imprimir', auth_id=r['id']) }}" target="_blank">Pase PDF</a>
           </div>
         </td>
       </tr>
       {% else %}
-      <tr><td colspan="6" class="muted" style="padding:28px; text-align:center;">No hay autorizaciones registradas. Haga clic en <strong>+ Nueva autorización</strong> para empezar.</td></tr>
+      <tr><td colspan="6" class="muted" style="padding:28px; text-align:center;">
+        No hay pases registrados. {% if current_user['rol'] == 'CHOFER' %}Haga clic en <strong>+ Solicitar autorización</strong>.{% endif %}
+      </td></tr>
       {% endfor %}
     </tbody>
   </table>

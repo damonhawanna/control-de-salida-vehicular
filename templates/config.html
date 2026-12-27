@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Configuración{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Configuración del sistema</h1>
+    <p>Datos fijos de la UGEL, usuarios y prueba de correo SMTP.</p>
+  </div>
+  <a class="btn" href="{{ url_for('index') }}">← Volver</a>
+</div>
+
+<div class="card">
+  <div class="section-title">Datos institucionales (autollenado)</div>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="grid grid-2">
+      <div class="field"><label>Texto del año institucional (encabezado del pase)</label><input type="text" name="anio_texto" value="{{ settings['anio_texto'] or '' }}"></div>
+      <div class="field"><label>Referencia de memorándum</label><input type="text" name="memo_texto" value="{{ settings['memo_texto'] or '' }}"></div>
+      <div class="field"><label>Distrito</label><input type="text" name="distrito" value="{{ settings['distrito'] or '' }}"></div>
+      <div class="field"><label>Provincia</label><input type="text" name="provincia" value="{{ settings['provincia'] or '' }}"></div>
+      <div class="field"><label>Región</label><input type="text" name="region" value="{{ settings['region'] or '' }}"></div>
+      <div class="field"><label>Correo de Control Patrimonial</label><input type="email" name="email_patrimonial" value="{{ settings['email_patrimonial'] or '' }}"></div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-brand" type="submit">Guardar configuración</button>
+      <button class="btn" type="submit" name="test_email" value="1">Enviar correo de prueba</button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <div class="section-title">Usuarios y contraseñas</div>
+  <p class="muted" style="font-size:13px;">Para cambiar una contraseña, ingrese una nueva de al menos 8 caracteres y guarde.</p>
+  <table>
+    <thead><tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Correo</th><th>Nueva contraseña</th></tr></thead>
+    <tbody>
+      {% for u in users %}
+      <tr>
+        <td><strong>{{ u['username'] }}</strong></td>
+        <td>{{ u['nombre'] }}</td>
+        <td>{{ u['rol'] }}</td>
+        <td>{{ u['email'] or '-' }}</td>
+        <td>
+          <form method="post" style="display:flex; gap:8px;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="user_id" value="{{ u['id'] }}">
+            <input type="password" name="password" minlength="8" placeholder="Mínimo 8 caracteres" style="padding:8px; border:1px solid #cfd9e6; border-radius:6px;">
+            <button class="btn btn-sm" type="submit">Cambiar</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <div class="section-title">Últimas notificaciones</div>
+  <table>
+    <thead><tr><th>Fecha</th><th>Destinatario</th><th>Asunto</th><th>Estado</th></tr></thead>
+    <tbody>
+      {% for n in avisos %}
+      <tr>
+        <td style="font-size:12px; white-space:nowrap;">{{ n['created_at'] }}</td>
+        <td style="font-size:12px;">{{ n['destinatario'] }}</td>
+        <td style="font-size:12px;">{{ n['asunto'] }}{% if n['error'] %}<div style="color:#b91c1c;">{{ n['error'][:120] }}</div>{% endif %}</td>
+        <td><span class="badge badge-{{ 'cerrada' if n['estado']=='ENVIADO' else ('pendiente' if n['estado']=='PENDIENTE' else 'rechazada') }}">{{ n['estado'] }}</span></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4" class="muted">Sin notificaciones.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

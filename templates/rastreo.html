@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Rastreo N° {{ a['numero'] }}/{{ a['anio'] }}{% endblock %}
+{% block content %}
+<div class="hero-summary">
+  <div>
+    <div class="big">Rastreo · Pase N° {{ a['numero'] }}/{{ a['anio'] }}</div>
+    <div class="sub">
+      <span class="badge badge-{{ (a['estado']|lower).replace('í','i') }}">{{ ESTADOS.get(a['estado'], a['estado']) }}</span>
+      &nbsp; {{ a['lugar_destino'] or '' }} · Amarok {{ a['placa'] }}
+    </div>
+  </div>
+  <div class="actions">
+    {% if a['estado'] == 'EN_CURSO' %}
+    <span class="pulse"></span>
+    {% endif %}
+    <a class="btn" href="{{ url_for('ver', auth_id=a['id']) }}">← Volver al pase</a>
+  </div>
+</div>
+
+<div id="map" class="map-wrap"></div>
+
+<div class="grid grid-2" style="margin-top:16px;">
+  <div class="card">
+    <div class="section-title">Estado de la señal</div>
+    <div class="kv">
+      <div class="k">Estado del pase</div><div class="v"><strong>{{ ESTADOS.get(a['estado'], a['estado']) }}</strong></div>
+      <div class="k">Puntos registrados</div><div class="v" id="track-count">0</div>
+      <div class="k">Distancia GPS estimada</div><div class="v" id="track-km">0.0 km</div>
+      <div class="k">Última posición</div><div class="v" id="track-last">Sin registros</div>
+      <div class="k">Emisor</div><div class="v">{{ current_user['rol'] in ['CHOFER','ADMIN'] and 'Este celular (Chofer)' or 'Celular del chofer' }}</div>
+    </div>
+    <div id="gps-status" class="note" style="margin-top:14px;"></div>
+    <div class="actions" style="margin-top:14px;">
+      {% if current_user['rol'] in ['CHOFER','ADMIN'] and a['estado'] == 'EN_CURSO' %}
+      <button id="btn-gps" class="btn btn-green" type="button">● Activar rastreo GPS</button>
+      <button id="btn-gps-stop" class="btn" type="button" style="display:none;">■ Detener envío</button>
+      {% endif %}
+      <button id="btn-refresh" class="btn" type="button">↻ Actualizar mapa</button>
+      <span class="muted" style="font-size:12px; align-self:center;">Se actualiza automáticamente cada 15 s</span>
+    </div>
+  </div>
+  <div class="card">
+    <div class="section-title">Consentimiento y privacidad (Ley N° 29733)</div>
+    <p style="font-size:13px; line-height:1.55; margin:0 0 10px;">
+      La geolocalización se activa <strong>solo durante la comisión autorizada</strong> y con consentimiento
+      expreso del chofer registrado en el pase. Los datos son de acceso restringido a Control Patrimonial
+      y se conservan por el plazo institucional configurado ({{ '90' }} días), quedando el track asociado
+      al expediente del pase cerrado.
+    </p>
+    <div class="note" style="font-size:12px;">
+      {% if a['gps_consent_at'] %}
+      <strong>Consentimiento registrado:</strong> {{ a['gps_consent_at'] }}
+      {% else %}
+      Sin consentimiento registrado en este pase.
+      {% endif %}
+    </div>
+    <div class="note" style="font-size:12px; margin-top:10px;">
+      <strong>Importante:</strong> en celulares, el navegador pausa el envío cuando la pantalla se apaga
+      o se cambia de aplicación. Mantenga la pantalla activa durante el recorrido (celular en el tablero)
+      o use un dispositivo GPS dedicado para registro continuo 24/7.
+    </div>
+  </div>
+</div>
+
+<script>
+  window.TRACK_CONFIG = {
+    authId: {{ a['id'] }},
+    estado: {{ a['estado']|tojson }},
+    initial: {{ track_data|default('null')|tojson }},
+    csrf: {{ csrf_token|tojson }},
+    isDriver: {{ (current_user['rol'] in ['CHOFER','ADMIN'])|tojson }}
+  };
+</script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="{{ url_for('static', filename='rastreo.js') }}"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+{% endblock %}
