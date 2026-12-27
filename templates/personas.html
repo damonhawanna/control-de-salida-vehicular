@@ -38,6 +38,10 @@
         <input type="text" name="licencia_clase" id="p_clase" placeholder="Ej. AIIIc">
       </div>
       <div class="field">
+        <label>Celular</label>
+        <input type="text" name="celular" id="p_celular" placeholder="Ej. 987654321">
+      </div>
+      <div class="field">
         <label>Rol</label>
         <select name="rol" id="p_rol">
           <option value="CONDUCTOR">Conductor</option>
@@ -65,7 +69,7 @@
   <table>
     <thead>
       <tr>
-        <th>Nombre</th><th>DNI</th><th>Cargo</th><th>Licencia</th><th>Clase</th><th>Rol</th><th>Activo</th><th></th>
+        <th>Nombre</th><th>DNI</th><th>Cargo</th><th>Licencia</th><th>Clase</th><th>Celular</th><th>Rol</th><th>Activo</th><th></th>
       </tr>
     </thead>
     <tbody>
@@ -76,15 +80,16 @@
         <td>{{ p['cargo'] or '' }}</td>
         <td>{{ p['licencia_nro'] or '' }}</td>
         <td>{{ p['licencia_clase'] or '' }}</td>
+        <td>{{ p['celular'] or '' }}</td>
         <td>{{ p['rol'] or '' }}</td>
         <td>{{ 'Sí' if p['activo'] else 'No' }}</td>
         <td>
           <button class="btn btn-sm" type="button"
-            onclick='editPerson({{ p["id"] }}, {{ (p["nombres"] or "")|tojson }}, {{ (p["dni"] or "")|tojson }}, {{ (p["codigo_modular"] or "")|tojson }}, {{ (p["cargo"] or "")|tojson }}, {{ (p["licencia_nro"] or "")|tojson }}, {{ (p["licencia_clase"] or "")|tojson }}, {{ (p["rol"] or "CONDUCTOR")|tojson }}, {{ 1 if p["activo"] else 0 }})'>Editar</button>
+            onclick='editPerson({{ p["id"] }}, {{ (p["nombres"] or "")|tojson }}, {{ (p["dni"] or "")|tojson }}, {{ (p["codigo_modular"] or "")|tojson }}, {{ (p["cargo"] or "")|tojson }}, {{ (p["licencia_nro"] or "")|tojson }}, {{ (p["licencia_clase"] or "")|tojson }}, {{ (p["celular"] or "")|tojson }}, {{ (p["rol"] or "CONDUCTOR")|tojson }}, {{ 1 if p["activo"] else 0 }})'>Editar</button>
         </td>
       </tr>
       {% else %}
-      <tr><td colspan="8" class="muted">Sin personal registrado.</td></tr>
+      <tr><td colspan="9" class="muted">Sin personal registrado.</td></tr>
       {% endfor %}
     </tbody>
   </table>
@@ -92,7 +97,7 @@
 </div>
 
 <script>
-function editPerson(id, nombres, dni, codmod, cargo, lic, clase, rol, activo) {
+function editPerson(id, nombres, dni, codmod, cargo, lic, clase, celular, rol, activo) {
   document.getElementById('form-title').textContent = 'Editar persona';
   document.getElementById('p_id').value = id;
   document.getElementById('p_nombres').value = nombres;
@@ -101,6 +106,7 @@ function editPerson(id, nombres, dni, codmod, cargo, lic, clase, rol, activo) {
   document.getElementById('p_cargo').value = cargo;
   document.getElementById('p_lic').value = lic;
   document.getElementById('p_clase').value = clase;
+  document.getElementById('p_celular').value = celular;
   document.getElementById('p_rol').value = rol || 'CONDUCTOR';
   document.getElementById('p_activo').checked = !!activo;
   window.scrollTo({top: 0, behavior: 'smooth'});

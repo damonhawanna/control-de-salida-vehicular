@@ -51,6 +51,7 @@ def init_db():
             codigo_modular TEXT,
             licencia_nro TEXT,
             licencia_clase TEXT,
+            celular TEXT,
             rol TEXT DEFAULT 'CONDUCTOR',
             activo INTEGER NOT NULL DEFAULT 1
         );
@@ -68,6 +69,13 @@ def init_db():
             solicitante_nombre TEXT,
             solicitante_cargo TEXT,
             motivo TEXT,
+            distrito TEXT,
+            provincia TEXT,
+            region TEXT,
+            lugar_destino TEXT,
+            celular_chofer TEXT,
+            km_salida TEXT,
+            km_llegada TEXT,
             hora_salida TEXT,
             hora_devolucion TEXT,
             fecha_devolucion TEXT,
@@ -94,6 +102,21 @@ def init_db():
         );
         """
     )
+    # Migración incremental: agrega columnas nuevas sin borrar datos existentes
+    migraciones = [
+        ("people", "celular", "TEXT"),
+        ("authorizations", "distrito", "TEXT"),
+        ("authorizations", "provincia", "TEXT"),
+        ("authorizations", "region", "TEXT"),
+        ("authorizations", "lugar_destino", "TEXT"),
+        ("authorizations", "celular_chofer", "TEXT"),
+        ("authorizations", "km_salida", "TEXT"),
+        ("authorizations", "km_llegada", "TEXT"),
+    ]
+    for tabla, columna, tipo in migraciones:
+        cols = {r[1] for r in db.execute(f"PRAGMA table_info({tabla})")}
+        if columna not in cols:
+            db.execute(f"ALTER TABLE {tabla} ADD COLUMN {columna} {tipo}")
     # Seed defaults
     cur = db.execute("SELECT COUNT(*) FROM vehicles")
     if cur.fetchone()[0] == 0:
@@ -245,6 +268,13 @@ def guardar(auth_id):
         "solicitante_nombre": request.form.get("solicitante_nombre", "").strip(),
         "solicitante_cargo": request.form.get("solicitante_cargo", "").strip(),
         "motivo": request.form.get("motivo", "").strip(),
+        "distrito": request.form.get("distrito", "").strip(),
+        "provincia": request.form.get("provincia", "").strip(),
+        "region": request.form.get("region", "").strip(),
+        "lugar_destino": request.form.get("lugar_destino", "").strip(),
+        "celular_chofer": request.form.get("celular_chofer", "").strip(),
+        "km_salida": request.form.get("km_salida", "").strip(),
+        "km_llegada": request.form.get("km_llegada", "").strip(),
         "hora_salida": request.form.get("hora_salida", "").strip(),
         "hora_devolucion": request.form.get("hora_devolucion", "").strip(),
         "fecha_devolucion": request.form.get("fecha_devolucion", "").strip(),
@@ -295,7 +325,8 @@ def ver(auth_id):
                v.ubicacion_fisica, v.detalle_bien,
                p.nombres AS conductor_nombre, p.dni AS conductor_dni,
                p.cargo AS conductor_cargo, p.codigo_modular AS conductor_codigo_modular,
-               p.licencia_nro AS conductor_licencia, p.licencia_clase AS conductor_licencia_clase
+               p.licencia_nro AS conductor_licencia, p.licencia_clase AS conductor_licencia_clase,
+               p.celular AS conductor_celular
         FROM authorizations a
         JOIN vehicles v ON v.id = a.vehicle_id
         LEFT JOIN people p ON p.id = a.conductor_id
@@ -338,7 +369,8 @@ def imprimir(auth_id):
                v.ubicacion_fisica, v.detalle_bien,
                p.nombres AS conductor_nombre, p.dni AS conductor_dni,
                p.cargo AS conductor_cargo, p.codigo_modular AS conductor_codigo_modular,
-               p.licencia_nro AS conductor_licencia, p.licencia_clase AS conductor_licencia_clase
+               p.licencia_nro AS conductor_licencia, p.licencia_clase AS conductor_licencia_clase,
+               p.celular AS conductor_celular
         FROM authorizations a
         JOIN vehicles v ON v.id = a.vehicle_id
         LEFT JOIN people p ON p.id = a.conductor_id
@@ -370,19 +402,20 @@ def personas_guardar():
         request.form.get("codigo_modular", "").strip(),
         request.form.get("licencia_nro", "").strip(),
         request.form.get("licencia_clase", "").strip(),
+        request.form.get("celular", "").strip(),
         request.form.get("rol", "CONDUCTOR").strip(),
         1 if request.form.get("activo") == "on" else 0,
     )
     if pid:
         db.execute(
-            """UPDATE people SET nombres=?, dni=?, cargo=?, codigo_modular=?, licencia_nro=?, licencia_clase=?, rol=?, activo=?
+            """UPDATE people SET nombres=?, dni=?, cargo=?, codigo_modular=?, licencia_nro=?, licencia_clase=?, celular=?, rol=?, activo=?
                WHERE id=?""",
             data + (pid,),
         )
     else:
         db.execute(
-            """INSERT INTO people (nombres,dni,cargo,codigo_modular,licencia_nro,licencia_clase,rol,activo)
-               VALUES (?,?,?,?,?,?,?,?)""",
+            """INSERT INTO people (nombres,dni,cargo,codigo_modular,licencia_nro,licencia_clase,celular,rol,activo)
+               VALUES (?,?,?,?,?,?,?,?,?)""",
             data,
         )
     db.commit()
@@ -489,8 +522,9 @@ def f_anio4(value):
         return ""
 
 
+init_db()
+
 if __name__ == "__main__":
-    init_db()
     port = int(os.environ.get("PORT", 5000))
     # host 0.0.0.0 para acceso en red local / internet (cuando se exponga)
     app.run(host="0.0.0.0", port=port, debug=True)

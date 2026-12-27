@@ -92,6 +92,20 @@
       <input type="text" id="c_clase" value="{{ a['conductor_licencia_clase'] or '' }}" readonly>
     </div>
   </div>
+  <div class="grid grid-3" style="margin-top:14px;">
+    <div class="field">
+      <label>Celular del chofer</label>
+      <input type="text" name="celular_chofer" id="celular_chofer" value="{{ a['celular_chofer'] or '' }}" placeholder="Ej. 987654321">
+    </div>
+    <div class="field">
+      <label>Kilometraje salida (sede principal)</label>
+      <input type="number" name="km_salida" value="{{ a['km_salida'] or '' }}" min="0" placeholder="Ej. 125400">
+    </div>
+    <div class="field">
+      <label>Kilometraje llegada (destino)</label>
+      <input type="number" name="km_llegada" value="{{ a['km_llegada'] or '' }}" min="0" placeholder="Ej. 125520">
+    </div>
+  </div>
   <p class="muted" style="font-size:12px; margin-top:10px;">Para agregar o editar conductores, use <a href="{{ url_for('personas') }}" target="_blank">Personal</a>.</p>
 
   <div class="hr"></div>
@@ -122,6 +136,27 @@
   <div class="field">
     <label>Descripción</label>
     <textarea name="motivo" rows="4" placeholder="Describa el motivo de la salida, destino, comisión, etc.">{{ a['motivo'] or '' }}</textarea>
+  </div>
+
+  <div class="hr"></div>
+  <div class="section-title">Ubicación y destino</div>
+  <div class="grid grid-3">
+    <div class="field">
+      <label>Distrito</label>
+      <input type="text" name="distrito" value="{{ a['distrito'] or '' }}" placeholder="Ej. Churcampa">
+    </div>
+    <div class="field">
+      <label>Provincia</label>
+      <input type="text" name="provincia" value="{{ a['provincia'] or '' }}" placeholder="Ej. Tayacaja">
+    </div>
+    <div class="field">
+      <label>Región</label>
+      <input type="text" name="region" value="{{ a['region'] or '' }}" placeholder="Ej. Huancavelica">
+    </div>
+  </div>
+  <div class="field" style="margin-top:14px;">
+    <label>Lugar de destino</label>
+    <input type="text" name="lugar_destino" value="{{ a['lugar_destino'] or '' }}" placeholder="Ej. I.E. Juan Velazco Alvarado - Antacalla, Anco">
   </div>
 
   <div class="hr"></div>
@@ -192,7 +227,8 @@ const people = {
     dni: {{ (p['dni'] or '')|tojson }},
     codigo_modular: {{ (p['codigo_modular'] or '')|tojson }},
     licencia_nro: {{ (p['licencia_nro'] or '')|tojson }},
-    licencia_clase: {{ (p['licencia_clase'] or '')|tojson }}
+    licencia_clase: {{ (p['licencia_clase'] or '')|tojson }},
+    celular: {{ (p['celular'] or '')|tojson }}
   },
   {% endfor %}
 };
@@ -217,6 +253,7 @@ function fillPerson() {
   document.getElementById('c_codmod').value = p ? p.codigo_modular : '';
   document.getElementById('c_licencia').value = p ? p.licencia_nro : '';
   document.getElementById('c_clase').value = p ? p.licencia_clase : '';
+  if (p && p.celular) document.getElementById('celular_chofer').value = p.celular;
 }
 function fillVehicle() {
   const id = document.getElementById('vehicle_id').value;

@@ -26,6 +26,9 @@
       <div class="k">N° autorización</div><div class="v">{{ a['numero'] }}</div>
       <div class="k">Memorándum</div><div class="v">{{ a['memo_nro'] or '-' }} {% if a['memo_texto'] %} / {{ a['memo_texto'] }}{% endif %}</div>
       <div class="k">Hora salida</div><div class="v">{{ a['hora_salida'] or '-' }}</div>
+      <div class="k">Distrito / Provincia / Región</div><div class="v">{{ a['distrito'] or '-' }} / {{ a['provincia'] or '-' }} / {{ a['region'] or '-' }}</div>
+      <div class="k">Lugar de destino</div><div class="v">{{ a['lugar_destino'] or '-' }}</div>
+      <div class="k">Kilometraje salida / llegada</div><div class="v">{{ a['km_salida'] or '-' }} / {{ a['km_llegada'] or '-' }}</div>
       <div class="k">Encabezado año</div><div class="v">{{ a['anio_texto'] or '-' }}</div>
     </div>
   </div>
@@ -48,6 +51,7 @@
     <div class="k">DNI</div><div class="v">{{ a['conductor_dni'] or '-' }}</div>
     <div class="k">Código modular</div><div class="v">{{ a['conductor_codigo_modular'] or '-' }}</div>
     <div class="k">Licencia</div><div class="v">{{ a['conductor_licencia'] or '-' }} {% if a['conductor_licencia_clase'] %}(Clase {{ a['conductor_licencia_clase'] }}){% endif %}</div>
+    <div class="k">Celular</div><div class="v">{{ a['celular_chofer'] or '-' }}</div>
   </div>
 </div>
 

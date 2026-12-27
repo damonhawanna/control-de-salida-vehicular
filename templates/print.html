@@ -35,15 +35,15 @@
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; }
     .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; }
     .check { display: inline-block; width: 14px; height: 14px; border: 1px solid #000; text-align: center; line-height: 14px; font-size: 11px; font-weight: bold; vertical-align: middle; margin: 0 4px; }
-    .signatures { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 7mm; margin-top: 4mm; text-align: center; font-size: 10px; }
-    .sig-space { height: 30mm; }
+    .signatures { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 7mm; margin-top: 2mm; text-align: center; font-size: 10px; }
+    .sig-space { height: 28mm; }
     .sig-line { border-top: 1px solid #000; padding-top: 3px; margin-top: 0; font-weight: bold; font-size: 9px; }
     .sig-sub { font-size: 8px; color: #444; margin-top: 4px; line-height: 1.2; }
-    .obs-box { border: 1px solid #000; min-height: 14mm; padding: 3px; font-size: 10px; text-align: justify; }
+    .obs-box { border: 1px solid #000; min-height: 12mm; padding: 3px; font-size: 10px; text-align: justify; }
     .memo-box { border: 1px solid #000; padding: 3px 6px; font-size: 10px; }
     .right { text-align: right; }
     .muted { color: #333; }
-    .footer-note { margin-top: 4mm; font-size: 9px; }
+    .footer-note { margin-top: 1mm; font-size: 9px; }
     @media print {
       .toolbar { display: none !important; }
       .sheet { margin: 0; padding: 0; width: auto; min-height: auto; }
@@ -116,12 +116,32 @@
         <td class="label">CLASE</td>
         <td class="value" colspan="3">{{ a['conductor_licencia_clase'] or '' }}</td>
       </tr>
+      <tr>
+        <td class="label">CELULAR DEL CHOFER:</td>
+        <td class="value" colspan="5">{{ a['celular_chofer'] or a['conductor_celular'] or '' }}</td>
+      </tr>
     </table>
 
     <div class="section">DETALLE DEL TRABAJO A REALIZAR</div>
     <div class="obs-box" style="min-height:18mm; font-size:11px;">{{ a['motivo'] or '' }}</div>
 
-    <div class="section" style="text-align:center; margin-top:4mm; text-decoration:underline;">PASE DE SALIDA DE VEHÍCULO OFICIAL DE LA UNIDAD DE GESTIÓN EDUCATIVA LOCAL DE CHURCAMPA</div>
+    <div class="section">DATOS DEL VIAJE / DESTINO</div>
+    <table>
+      <tr>
+        <td class="label" style="width:16%;">DISTRITO</td>
+        <td class="value" style="width:22%;">{{ a['distrito'] or '' }}</td>
+        <td class="label" style="width:16%;">PROVINCIA</td>
+        <td class="value" style="width:22%;">{{ a['provincia'] or '' }}</td>
+        <td class="label" style="width:10%;">REGIÓN</td>
+        <td class="value">{{ a['region'] or '' }}</td>
+      </tr>
+      <tr>
+        <td class="label" colspan="2">LUGAR DE DESTINO</td>
+        <td class="value" colspan="4">{{ a['lugar_destino'] or '' }}</td>
+      </tr>
+    </table>
+
+    <div class="section" style="text-align:center; margin-top:3mm; text-decoration:underline;">PASE DE SALIDA DE VEHÍCULO OFICIAL DE LA UNIDAD DE GESTIÓN EDUCATIVA LOCAL DE CHURCAMPA</div>
 
     <div class="section">DATOS DEL VEHÍCULO</div>
     <table>
@@ -200,6 +220,14 @@
             <tr>
               <td class="label">HORA DE DEVOLUCIÓN</td>
               <td class="value center">{{ a['hora_devolucion'] or '' }}</td>
+            </tr>
+            <tr>
+              <td class="label">KM SALIDA (SEDE)</td>
+              <td class="value center">{{ a['km_salida'] or '' }}</td>
+            </tr>
+            <tr>
+              <td class="label">KM LLEGADA (DESTINO)</td>
+              <td class="value center">{{ a['km_llegada'] or '' }}</td>
             </tr>
           </table>
           <div style="margin-top:12mm; text-align:center;">
