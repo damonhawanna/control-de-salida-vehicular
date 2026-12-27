@@ -1,0 +1,27 @@
+# Base de datos y datos reales (contiene DNI y datos patrimoniales: NO subir)
+*.db
+*.db-journal
+*.sqlite3
+*.xls
+*.xlsx
+*.jpeg
+*.jpg
+*.png
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+env/
+
+# Entornos / secretos
+.env
+*.pem
+*.key
+
+# SO / editores
+.DS_Store
+Thumbs.db
+.vscode/

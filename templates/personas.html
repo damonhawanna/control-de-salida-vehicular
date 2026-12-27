@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}Personal{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Personal / Conductores</h1>
+    <p>Catálogo de personas que usan o conducen el vehículo. Se autocompletan en la autorización.</p>
+  </div>
+</div>
+
+<div class="card">
+  <div class="section-title" id="form-title">Agregar persona</div>
+  <form method="post" action="{{ url_for('personas_guardar') }}" id="person-form">
+    <input type="hidden" name="id" id="p_id">
+    <div class="grid grid-4">
+      <div class="field" style="grid-column: span 2;">
+        <label>Apellidos y nombres</label>
+        <input type="text" name="nombres" id="p_nombres" required>
+      </div>
+      <div class="field">
+        <label>DNI</label>
+        <input type="text" name="dni" id="p_dni">
+      </div>
+      <div class="field">
+        <label>Código modular</label>
+        <input type="text" name="codigo_modular" id="p_codmod">
+      </div>
+      <div class="field" style="grid-column: span 2;">
+        <label>Cargo</label>
+        <input type="text" name="cargo" id="p_cargo" placeholder="Ej. CHOFER / CONDUCTOR">
+      </div>
+      <div class="field">
+        <label>Licencia N°</label>
+        <input type="text" name="licencia_nro" id="p_lic">
+      </div>
+      <div class="field">
+        <label>Clase licencia</label>
+        <input type="text" name="licencia_clase" id="p_clase" placeholder="Ej. AIIIc">
+      </div>
+      <div class="field">
+        <label>Rol</label>
+        <select name="rol" id="p_rol">
+          <option value="CONDUCTOR">Conductor</option>
+          <option value="SOLICITANTE">Solicitante</option>
+          <option value="OTRO">Otro</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Activo</label>
+        <label style="display:flex; gap:8px; align-items:center; margin-top:8px; font-size:14px;">
+          <input type="checkbox" name="activo" id="p_activo" checked> Sí
+        </label>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-brand" type="submit">Guardar</button>
+      <button class="btn" type="button" onclick="resetForm()">Limpiar</button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <div class="section-title">Listado</div>
+  <div style="overflow:auto;">
+  <table>
+    <thead>
+      <tr>
+        <th>Nombre</th><th>DNI</th><th>Cargo</th><th>Licencia</th><th>Clase</th><th>Rol</th><th>Activo</th><th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for p in rows %}
+      <tr>
+        <td>{{ p['nombres'] }}</td>
+        <td>{{ p['dni'] or '' }}</td>
+        <td>{{ p['cargo'] or '' }}</td>
+        <td>{{ p['licencia_nro'] or '' }}</td>
+        <td>{{ p['licencia_clase'] or '' }}</td>
+        <td>{{ p['rol'] or '' }}</td>
+        <td>{{ 'Sí' if p['activo'] else 'No' }}</td>
+        <td>
+          <button class="btn btn-sm" type="button"
+            onclick='editPerson({{ p["id"] }}, {{ (p["nombres"] or "")|tojson }}, {{ (p["dni"] or "")|tojson }}, {{ (p["codigo_modular"] or "")|tojson }}, {{ (p["cargo"] or "")|tojson }}, {{ (p["licencia_nro"] or "")|tojson }}, {{ (p["licencia_clase"] or "")|tojson }}, {{ (p["rol"] or "CONDUCTOR")|tojson }}, {{ 1 if p["activo"] else 0 }})'>Editar</button>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="8" class="muted">Sin personal registrado.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+
+<script>
+function editPerson(id, nombres, dni, codmod, cargo, lic, clase, rol, activo) {
+  document.getElementById('form-title').textContent = 'Editar persona';
+  document.getElementById('p_id').value = id;
+  document.getElementById('p_nombres').value = nombres;
+  document.getElementById('p_dni').value = dni;
+  document.getElementById('p_codmod').value = codmod;
+  document.getElementById('p_cargo').value = cargo;
+  document.getElementById('p_lic').value = lic;
+  document.getElementById('p_clase').value = clase;
+  document.getElementById('p_rol').value = rol || 'CONDUCTOR';
+  document.getElementById('p_activo').checked = !!activo;
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+function resetForm() {
+  document.getElementById('form-title').textContent = 'Agregar persona';
+  document.getElementById('person-form').reset();
+  document.getElementById('p_id').value = '';
+  document.getElementById('p_activo').checked = true;
+}
+</script>
+{% endblock %}

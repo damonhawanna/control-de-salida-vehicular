@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Autorización N° {{ a['numero'] }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Autorización N° {{ a['numero'] }} - {{ a['anio'] }}</h1>
+    <p>
+      <span class="badge badge-{{ a['estado']|lower }}">{{ a['estado'].replace('_',' ') }}</span>
+      &nbsp; <span class="muted">Creado: {{ a['created_at'] }} · Actualizado: {{ a['updated_at'] }}</span>
+    </p>
+  </div>
+  <div class="actions">
+    <a class="btn btn-green" href="{{ url_for('imprimir', auth_id=a['id']) }}" target="_blank">Imprimir / PDF</a>
+    <a class="btn btn-brand" href="{{ url_for('editar', auth_id=a['id']) }}">Editar</a>
+    <form method="post" action="{{ url_for('eliminar', auth_id=a['id']) }}" onsubmit="return confirm('¿Eliminar esta autorización?');" style="display:inline;">
+      <button class="btn btn-danger" type="submit">Eliminar</button>
+    </form>
+  </div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <div class="section-title">Autorización</div>
+    <div class="kv">
+      <div class="k">Fecha</div><div class="v">{{ a['fecha'] }}</div>
+      <div class="k">N° autorización</div><div class="v">{{ a['numero'] }}</div>
+      <div class="k">Memorándum</div><div class="v">{{ a['memo_nro'] or '-' }} {% if a['memo_texto'] %} / {{ a['memo_texto'] }}{% endif %}</div>
+      <div class="k">Hora salida</div><div class="v">{{ a['hora_salida'] or '-' }}</div>
+      <div class="k">Encabezado año</div><div class="v">{{ a['anio_texto'] or '-' }}</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="section-title">Vehículo</div>
+    <div class="kv">
+      <div class="k">Placa</div><div class="v">{{ a['placa'] }}</div>
+      <div class="k">Código patrimonial</div><div class="v">{{ a['codigo_patrimonial'] or '-' }}</div>
+      <div class="k">Ubicación física</div><div class="v">{{ a['ubicacion_fisica'] or '-' }}</div>
+      <div class="k">Detalle</div><div class="v">{{ a['detalle_bien'] or '-' }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="section-title">Conductor / Usuario</div>
+  <div class="kv">
+    <div class="k">Nombres</div><div class="v">{{ a['conductor_nombre'] or '-' }}</div>
+    <div class="k">Cargo</div><div class="v">{{ a['conductor_cargo'] or '-' }}</div>
+    <div class="k">DNI</div><div class="v">{{ a['conductor_dni'] or '-' }}</div>
+    <div class="k">Código modular</div><div class="v">{{ a['conductor_codigo_modular'] or '-' }}</div>
+    <div class="k">Licencia</div><div class="v">{{ a['conductor_licencia'] or '-' }} {% if a['conductor_licencia_clase'] %}(Clase {{ a['conductor_licencia_clase'] }}){% endif %}</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="section-title">Detalle del trabajo / motivo</div>
+  <div style="white-space:pre-wrap;">{{ a['motivo'] or '-' }}</div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <div class="section-title">Checklist</div>
+    <table>
+      <thead><tr><th>Accesorio</th><th>Salida</th><th>Devolución</th></tr></thead>
+      <tbody>
+        <tr><td>Extintor</td><td>{{ 'Sí' if a['extintor_salida'] else 'No' }}</td><td>{{ 'Sí' if a['extintor_devolucion'] else 'No' }}</td></tr>
+        <tr><td>Tarjeta de propiedad</td><td>{{ 'Sí' if a['tarjeta_propiedad_salida'] else 'No' }}</td><td>{{ 'Sí' if a['tarjeta_propiedad_devolucion'] else 'No' }}</td></tr>
+        <tr><td>Llave de ruedas y gato</td><td>{{ 'Sí' if a['llave_ruedas_gato_salida'] else 'No' }}</td><td>{{ 'Sí' if a['llave_ruedas_gato_devolucion'] else 'No' }}</td></tr>
+        <tr><td>Llave de contacto</td><td>{{ 'Sí' if a['llave_contacto_salida'] else 'No' }}</td><td>{{ 'Sí' if a['llave_contacto_devolucion'] else 'No' }}</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="card">
+    <div class="section-title">Devolución</div>
+    <div class="kv">
+      <div class="k">Fecha devolución</div><div class="v">{{ a['fecha_devolucion'] or '-' }}</div>
+      <div class="k">Hora devolución</div><div class="v">{{ a['hora_devolucion'] or '-' }}</div>
+      <div class="k">Observaciones</div><div class="v" style="white-space:pre-wrap;">{{ a['observaciones_devolucion'] or '-' }}</div>
+    </div>
+  </div>
+</div>
+{% endblock %}

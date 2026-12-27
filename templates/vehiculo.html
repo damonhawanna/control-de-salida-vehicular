@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Vehículo{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Vehículo</h1>
+    <p>Datos de la camioneta (solo Amarok). Se usan para autocompletar la autorización.</p>
+  </div>
+</div>
+
+<div class="card">
+  <form method="post" action="{{ url_for('vehiculo_guardar') }}">
+    <input type="hidden" name="id" value="{{ v['id'] }}">
+    <div class="grid grid-3">
+      <div class="field">
+        <label>Placa</label>
+        <input type="text" name="placa" value="{{ v['placa'] or '' }}" required>
+      </div>
+      <div class="field">
+        <label>Marca</label>
+        <input type="text" name="marca" value="{{ v['marca'] or '' }}">
+      </div>
+      <div class="field">
+        <label>Modelo</label>
+        <input type="text" name="modelo" value="{{ v['modelo'] or '' }}">
+      </div>
+      <div class="field">
+        <label>Color</label>
+        <input type="text" name="color" value="{{ v['color'] or '' }}">
+      </div>
+      <div class="field">
+        <label>Código patrimonial</label>
+        <input type="text" name="codigo_patrimonial" value="{{ v['codigo_patrimonial'] or '' }}">
+      </div>
+      <div class="field">
+        <label>Lugar de ubicación física</label>
+        <input type="text" name="ubicacion_fisica" value="{{ v['ubicacion_fisica'] or '' }}">
+      </div>
+    </div>
+    <div class="field" style="margin-top:14px;">
+      <label>Detalle del bien (como aparece en el documento)</label>
+      <input type="text" name="detalle_bien" value="{{ v['detalle_bien'] or '' }}">
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-brand" type="submit">Guardar</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

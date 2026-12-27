@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Autorizaciones{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Autorizaciones de salida</h1>
+    <p>Registro y control de salidas oficiales de la camioneta Amarok.</p>
+  </div>
+  <a class="btn btn-brand" href="{{ url_for('nueva') }}">+ Nueva autorización</a>
+</div>
+
+<div class="card">
+  <form class="filters" method="get">
+    <div class="field" style="min-width:280px; flex:1;">
+      <label>Buscar</label>
+      <input type="text" name="q" value="{{ q }}" placeholder="N°, memorándum, conductor, motivo, placa...">
+    </div>
+    <div class="field" style="min-width:180px;">
+      <label>Estado</label>
+      <select name="estado">
+        <option value="">Todos</option>
+        <option value="PENDIENTE" {% if estado=='PENDIENTE' %}selected{% endif %}>Pendiente</option>
+        <option value="EN_CURSO" {% if estado=='EN_CURSO' %}selected{% endif %}>En curso</option>
+        <option value="DEVUELTO" {% if estado=='DEVUELTO' %}selected{% endif %}>Devuelto</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>&nbsp;</label>
+      <button class="btn" type="submit">Filtrar</button>
+    </div>
+  </form>
+
+  <div style="overflow:auto;">
+  <table>
+    <thead>
+      <tr>
+        <th>N°</th>
+        <th>Fecha</th>
+        <th>Conductor / Usuario</th>
+        <th>Motivo</th>
+        <th>Memo</th>
+        <th>Estado</th>
+        <th>Acciones</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td><strong>{{ r['numero'] }}</strong><div class="muted" style="font-size:12px;">{{ r['anio'] }}</div></td>
+        <td>{{ r['fecha'] }}</td>
+        <td>
+          <div>{{ r['conductor_nombre'] or r['solicitante_nombre'] or '-' }}</div>
+          <div class="muted" style="font-size:12px;">{{ r['placa'] }}</div>
+        </td>
+        <td style="max-width:360px;">{{ (r['motivo'] or '')[:120] }}{% if (r['motivo'] or '')|length > 120 %}...{% endif %}</td>
+        <td>{{ r['memo_nro'] or '-' }}</td>
+        <td><span class="badge badge-{{ r['estado']|lower }}">{{ r['estado'].replace('_',' ') }}</span></td>
+        <td>
+          <div class="actions">
+            <a class="btn btn-sm" href="{{ url_for('ver', auth_id=r['id']) }}">Ver</a>
+            <a class="btn btn-sm" href="{{ url_for('imprimir', auth_id=r['id']) }}" target="_blank">Imprimir</a>
+            <a class="btn btn-sm" href="{{ url_for('editar', auth_id=r['id']) }}">Editar</a>
+          </div>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" class="muted" style="padding:28px; text-align:center;">No hay autorizaciones registradas.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,249 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Nueva' if mode=='nueva' else 'Editar' }} autorización{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ 'Nueva autorización' if mode=='nueva' else 'Editar autorización N° ' ~ a['numero'] }}</h1>
+    <p>Complete los datos. El documento se genera automáticamente con el formato oficial.</p>
+  </div>
+</div>
+
+<form method="post" class="card">
+  <div class="section-title">Datos de la autorización</div>
+  <div class="grid grid-4">
+    <div class="field">
+      <label>Fecha</label>
+      <input type="date" name="fecha" id="fecha" value="{{ a['fecha'] }}" required>
+    </div>
+    <div class="field">
+      <label>N° de autorización (auto)</label>
+      <input type="number" name="numero" id="numero" value="{{ a['numero'] }}" required min="1">
+    </div>
+    <div class="field">
+      <label>Estado</label>
+      <select name="estado">
+        {% set est = a['estado'] or 'PENDIENTE' %}
+        <option value="PENDIENTE" {% if est=='PENDIENTE' %}selected{% endif %}>Pendiente</option>
+        <option value="EN_CURSO" {% if est=='EN_CURSO' %}selected{% endif %}>En curso</option>
+        <option value="DEVUELTO" {% if est=='DEVUELTO' %}selected{% endif %}>Devuelto</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Hora de salida</label>
+      <input type="time" name="hora_salida" value="{{ a['hora_salida'] or '' }}">
+    </div>
+  </div>
+
+  <div class="grid grid-2" style="margin-top:14px;">
+    <div class="field">
+      <label>Encabezado de año (texto superior)</label>
+      <input type="text" name="anio_texto" value="{{ a['anio_texto'] or '' }}" placeholder='"AÑO DE..."'>
+    </div>
+    <div class="grid grid-2" style="gap:16px;">
+      <div class="field">
+        <label>Memorándum N°</label>
+        <input type="text" name="memo_nro" value="{{ a['memo_nro'] or '' }}" placeholder="Ej. 1174">
+      </div>
+      <div class="field">
+        <label>Referencia memorándum (texto)</label>
+        <input type="text" name="memo_texto" value="{{ a['memo_texto'] or '' }}" placeholder="GOB.REG.HVCA/DREH/UGEL-CH.">
+      </div>
+    </div>
+  </div>
+
+  <div class="hr"></div>
+  <div class="section-title">Datos del usuario / conductor</div>
+  <div class="grid grid-3">
+    <div class="field">
+      <label>Conductor (del catálogo)</label>
+      <select name="conductor_id" id="conductor_id">
+        <option value="">-- Seleccionar --</option>
+        {% for p in people %}
+        <option value="{{ p['id'] }}" {% if (a['conductor_id']|string) == (p['id']|string) %}selected{% endif %}>
+          {{ p['nombres'] }} ({{ p['dni'] or 's/dni' }})
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label>Nombre (autocompletado)</label>
+      <input type="text" id="c_nombres" value="{{ a['conductor_nombre'] or '' }}" readonly placeholder="Se completa al elegir conductor">
+    </div>
+    <div class="field">
+      <label>Cargo</label>
+      <input type="text" id="c_cargo" value="{{ a['conductor_cargo'] or '' }}" readonly>
+    </div>
+  </div>
+  <div class="grid grid-4" style="margin-top:14px;">
+    <div class="field">
+      <label>DNI</label>
+      <input type="text" id="c_dni" value="{{ a['conductor_dni'] or '' }}" readonly>
+    </div>
+    <div class="field">
+      <label>Código modular</label>
+      <input type="text" id="c_codmod" value="{{ a['conductor_codigo_modular'] or '' }}" readonly>
+    </div>
+    <div class="field">
+      <label>Licencia N°</label>
+      <input type="text" id="c_licencia" value="{{ a['conductor_licencia'] or '' }}" readonly>
+    </div>
+    <div class="field">
+      <label>Clase licencia</label>
+      <input type="text" id="c_clase" value="{{ a['conductor_licencia_clase'] or '' }}" readonly>
+    </div>
+  </div>
+  <p class="muted" style="font-size:12px; margin-top:10px;">Para agregar o editar conductores, use <a href="{{ url_for('personas') }}" target="_blank">Personal</a>.</p>
+
+  <div class="hr"></div>
+  <div class="section-title">Datos del vehículo</div>
+  <div class="grid grid-3">
+    <div class="field">
+      <label>Vehículo</label>
+      <select name="vehicle_id" id="vehicle_id" required>
+        {% for v in vehicles %}
+        <option value="{{ v['id'] }}" {% if (a['vehicle_id']|string) == (v['id']|string) %}selected{% endif %}>
+          {{ v['placa'] }} - {{ v['marca'] }} {{ v['modelo'] }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label>Placa / Patrimonial (referencia)</label>
+      <input type="text" id="v_info" value="{% if vehicles %}{{ vehicles[0]['placa'] }} / {{ vehicles[0]['codigo_patrimonial'] }}{% endif %}" readonly>
+    </div>
+    <div class="field">
+      <label>Detalle del bien</label>
+      <input type="text" id="v_detalle" value="{% if vehicles %}{{ vehicles[0]['detalle_bien'] }}{% endif %}" readonly>
+    </div>
+  </div>
+
+  <div class="hr"></div>
+  <div class="section-title">Detalle del trabajo / motivo</div>
+  <div class="field">
+    <label>Descripción</label>
+    <textarea name="motivo" rows="4" placeholder="Describa el motivo de la salida, destino, comisión, etc.">{{ a['motivo'] or '' }}</textarea>
+  </div>
+
+  <div class="hr"></div>
+  <div class="section-title">Checklist de accesorios (salida / devolución)</div>
+  <div class="note" style="margin-bottom:12px;">Marque los accesorios verificados a la <strong>salida</strong> y a la <strong>devolución</strong>.</div>
+  <div style="overflow:auto;">
+  <table>
+    <thead><tr><th>Accesorio</th><th style="width:140px; text-align:center;">Salida</th><th style="width:140px; text-align:center;">Devolución</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>Extintor</td>
+        <td style="text-align:center;"><input type="checkbox" name="extintor_salida" {% if a['extintor_salida'] %}checked{% endif %}></td>
+        <td style="text-align:center;"><input type="checkbox" name="extintor_devolucion" {% if a['extintor_devolucion'] %}checked{% endif %}></td>
+      </tr>
+      <tr>
+        <td>Tarjeta de propiedad</td>
+        <td style="text-align:center;"><input type="checkbox" name="tarjeta_propiedad_salida" {% if a['tarjeta_propiedad_salida'] %}checked{% endif %}></td>
+        <td style="text-align:center;"><input type="checkbox" name="tarjeta_propiedad_devolucion" {% if a['tarjeta_propiedad_devolucion'] %}checked{% endif %}></td>
+      </tr>
+      <tr>
+        <td>Llave de ruedas y gato</td>
+        <td style="text-align:center;"><input type="checkbox" name="llave_ruedas_gato_salida" {% if a['llave_ruedas_gato_salida'] %}checked{% endif %}></td>
+        <td style="text-align:center;"><input type="checkbox" name="llave_ruedas_gato_devolucion" {% if a['llave_ruedas_gato_devolucion'] %}checked{% endif %}></td>
+      </tr>
+      <tr>
+        <td>Llave de contacto</td>
+        <td style="text-align:center;"><input type="checkbox" name="llave_contacto_salida" {% if a['llave_contacto_salida'] %}checked{% endif %}></td>
+        <td style="text-align:center;"><input type="checkbox" name="llave_contacto_devolucion" {% if a['llave_contacto_devolucion'] %}checked{% endif %}></td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="hr"></div>
+  <div class="section-title">Devolución</div>
+  <div class="grid grid-3">
+    <div class="field">
+      <label>Fecha de devolución</label>
+      <input type="date" name="fecha_devolucion" value="{{ a['fecha_devolucion'] or '' }}">
+    </div>
+    <div class="field">
+      <label>Hora de devolución</label>
+      <input type="time" name="hora_devolucion" value="{{ a['hora_devolucion'] or '' }}">
+    </div>
+    <div class="field">
+      <label>Solicitante (nombre, opcional)</label>
+      <input type="text" name="solicitante_nombre" value="{{ a['solicitante_nombre'] or '' }}" placeholder="Si aplica">
+    </div>
+  </div>
+  <div class="field" style="margin-top:14px;">
+    <label>Observaciones de devolución</label>
+    <textarea name="observaciones_devolucion" rows="2">{{ a['observaciones_devolucion'] or '' }}</textarea>
+  </div>
+  <input type="hidden" name="solicitante_cargo" value="{{ a['solicitante_cargo'] or '' }}">
+
+  <div class="form-actions">
+    <button class="btn btn-brand" type="submit">Guardar autorización</button>
+    <a class="btn" href="{{ url_for('index') }}">Cancelar</a>
+  </div>
+</form>
+
+<script>
+const people = {
+  {% for p in people %}
+  "{{ p['id'] }}": {
+    nombres: {{ (p['nombres'] or '')|tojson }},
+    cargo: {{ (p['cargo'] or '')|tojson }},
+    dni: {{ (p['dni'] or '')|tojson }},
+    codigo_modular: {{ (p['codigo_modular'] or '')|tojson }},
+    licencia_nro: {{ (p['licencia_nro'] or '')|tojson }},
+    licencia_clase: {{ (p['licencia_clase'] or '')|tojson }}
+  },
+  {% endfor %}
+};
+const vehicles = {
+  {% for v in vehicles %}
+  "{{ v['id'] }}": {
+    placa: {{ (v['placa'] or '')|tojson }},
+    codigo_patrimonial: {{ (v['codigo_patrimonial'] or '')|tojson }},
+    detalle_bien: {{ (v['detalle_bien'] or '')|tojson }},
+    marca: {{ (v['marca'] or '')|tojson }},
+    modelo: {{ (v['modelo'] or '')|tojson }}
+  },
+  {% endfor %}
+};
+
+function fillPerson() {
+  const id = document.getElementById('conductor_id').value;
+  const p = people[id];
+  document.getElementById('c_nombres').value = p ? p.nombres : '';
+  document.getElementById('c_cargo').value = p ? p.cargo : '';
+  document.getElementById('c_dni').value = p ? p.dni : '';
+  document.getElementById('c_codmod').value = p ? p.codigo_modular : '';
+  document.getElementById('c_licencia').value = p ? p.licencia_nro : '';
+  document.getElementById('c_clase').value = p ? p.licencia_clase : '';
+}
+function fillVehicle() {
+  const id = document.getElementById('vehicle_id').value;
+  const v = vehicles[id];
+  document.getElementById('v_info').value = v ? (v.placa + ' / ' + v.codigo_patrimonial) : '';
+  document.getElementById('v_detalle').value = v ? v.detalle_bien : '';
+}
+document.getElementById('conductor_id').addEventListener('change', fillPerson);
+document.getElementById('vehicle_id').addEventListener('change', fillVehicle);
+
+async function refreshNumero() {
+  const fecha = document.getElementById('fecha').value;
+  if (!fecha) return;
+  const anio = fecha.split('-')[0];
+  // only auto-fetch on new form (no existing id in URL)
+  const isNew = {{ 'true' if mode=='nueva' else 'false' }};
+  if (!isNew) return;
+  try {
+    const res = await fetch('/api/next-numero?anio=' + anio);
+    const data = await res.json();
+    document.getElementById('numero').value = data.numero;
+  } catch(e) {}
+}
+document.getElementById('fecha').addEventListener('change', refreshNumero);
+// initial fill
+fillVehicle();
+const sel = document.getElementById('conductor_id').value;
+if (sel) fillPerson();
+</script>
+{% endblock %}
