@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <title>Autorización N° {{ a['numero'] }} - {{ a['anio'] }}</title>
   <style>
-    @page { size: A4 portrait; margin: 10mm 10mm 10mm 10mm; }
+    @page { size: A4 portrait; margin: 8mm; }
     * { box-sizing: border-box; }
     body { font-family: Arial, Helvetica, sans-serif; color: #000; margin: 0; font-size: 11px; line-height: 1.25; }
     .toolbar { padding: 10px 14px; background: #f3f5f7; border-bottom: 1px solid #ccc; display: flex; gap: 10px; align-items: center; }
     .toolbar button, .toolbar a { padding: 8px 14px; font-size: 13px; border: 1px solid #999; background: #fff; border-radius: 4px; cursor: pointer; text-decoration: none; color: #222; }
     .toolbar button.primary { background: #1a5fb4; color: #fff; border-color: #1a5fb4; }
-    .sheet { width: 190mm; min-height: 277mm; margin: 10px auto; padding: 4mm 4mm; background: #fff; }
+    .sheet { width: 194mm; min-height: 281mm; margin: 10px auto; padding: 2mm 3mm; background: #fff; }
     .center { text-align: center; }
     .bold { font-weight: bold; }
     .small { font-size: 9px; }
@@ -22,7 +22,7 @@
     .title-org { font-size: 12px; font-weight: bold; text-align: center; }
     .title-doc { font-size: 13px; font-weight: bold; text-align: center; margin-top: 2mm; text-decoration: underline; }
     table { width: 100%; border-collapse: collapse; }
-    td, th { border: 1px solid #000; padding: 2px 4px; vertical-align: middle; }
+    td, th { border: 1px solid #000; padding: 1px 3px; vertical-align: middle; }
     .no-border td, .no-border th { border: none; }
     .label { font-weight: bold; font-size: 10px; }
     .value { font-size: 11px; min-height: 14px; }
@@ -30,14 +30,16 @@
     .row { display: flex; gap: 0; }
     .cell { border: 1px solid #000; padding: 3px 5px; }
     .cell + .cell { border-left: none; }
-    .section { font-weight: bold; font-size: 10px; margin: 3mm 0 1mm 0; }
+    .section { font-weight: bold; font-size: 10px; margin: 2mm 0 1mm 0; }
     .field-line { border-bottom: 1px solid #000; min-height: 16px; padding: 2px 2px; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; }
     .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; }
     .check { display: inline-block; width: 14px; height: 14px; border: 1px solid #000; text-align: center; line-height: 14px; font-size: 11px; font-weight: bold; vertical-align: middle; margin: 0 4px; }
-    .signatures { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 8mm; margin-top: 18mm; text-align: center; font-size: 10px; }
-    .sig-line { border-top: 1px solid #000; padding-top: 3px; margin-top: 0; min-height: 28px; }
-    .obs-box { border: 1px solid #000; min-height: 22mm; padding: 4px; font-size: 10px; text-align: justify; }
+    .signatures { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 7mm; margin-top: 4mm; text-align: center; font-size: 10px; }
+    .sig-space { height: 30mm; }
+    .sig-line { border-top: 1px solid #000; padding-top: 3px; margin-top: 0; font-weight: bold; font-size: 9px; }
+    .sig-sub { font-size: 8px; color: #444; margin-top: 4px; line-height: 1.2; }
+    .obs-box { border: 1px solid #000; min-height: 14mm; padding: 3px; font-size: 10px; text-align: justify; }
     .memo-box { border: 1px solid #000; padding: 3px 6px; font-size: 10px; }
     .right { text-align: right; }
     .muted { color: #333; }
@@ -117,7 +119,7 @@
     </table>
 
     <div class="section">DETALLE DEL TRABAJO A REALIZAR</div>
-    <div class="obs-box" style="min-height:28mm; font-size:11px;">{{ a['motivo'] or '' }}</div>
+    <div class="obs-box" style="min-height:18mm; font-size:11px;">{{ a['motivo'] or '' }}</div>
 
     <div class="section" style="text-align:center; margin-top:4mm; text-decoration:underline;">PASE DE SALIDA DE VEHÍCULO OFICIAL DE LA UNIDAD DE GESTIÓN EDUCATIVA LOCAL DE CHURCAMPA</div>
 
@@ -144,20 +146,24 @@
 
     <div class="signatures">
       <div>
-        <div style="height:18mm;"></div>
+        <div class="sig-space"></div>
         <div class="sig-line">SOLICITANTE</div>
+        <div class="sig-sub">Firma / Sello<br>Nombre y cargo</div>
       </div>
       <div>
-        <div style="height:18mm;"></div>
+        <div class="sig-space"></div>
         <div class="sig-line">CHOFER</div>
+        <div class="sig-sub">Firma / Sello<br>Nombre y cargo</div>
       </div>
       <div>
-        <div style="height:18mm;"></div>
+        <div class="sig-space"></div>
         <div class="sig-line">V°B° DE ADMINISTRACIÓN</div>
+        <div class="sig-sub">Firma / Sello<br>Nombre y cargo</div>
       </div>
       <div>
-        <div style="height:18mm;"></div>
+        <div class="sig-space"></div>
         <div class="sig-line">CONTROL PATRIMONIAL</div>
+        <div class="sig-sub">Firma / Sello<br>Nombre y cargo</div>
       </div>
     </div>
 
@@ -196,8 +202,10 @@
               <td class="value center">{{ a['hora_devolucion'] or '' }}</td>
             </tr>
           </table>
-          <div style="margin-top:18mm; text-align:center;">
-            <div class="sig-line" style="width:80%; margin:0 auto;">FIRMA / CP - DEVOLUCIÓN</div>
+          <div style="margin-top:12mm; text-align:center;">
+            <div class="sig-space" style="height:24mm;"></div>
+            <div class="sig-line" style="width:90%; margin:0 auto;">FIRMA / CP - DEVOLUCIÓN</div>
+            <div class="sig-sub">Firma / Sello<br>Nombre y cargo</div>
           </div>
         </td>
       </tr>
