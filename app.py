@@ -4,7 +4,9 @@ from datetime import datetime
 from flask import Flask, g, render_template, request, redirect, url_for, jsonify, abort
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DB_PATH = os.path.join(BASE_DIR, "vehiculos.db")
+# La base de datos siempre vive en local; se puede ubicar en otra carpeta/unidad
+# con la variable de entorno DB_PATH (ej. carpeta compartida de red).
+DB_PATH = os.environ.get("DB_PATH") or os.path.join(BASE_DIR, "vehiculos.db")
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = "cambiar-en-produccion"

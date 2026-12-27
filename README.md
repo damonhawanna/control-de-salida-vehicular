@@ -2,6 +2,33 @@
 
 Aplicación web local (multiusuario) para registrar y generar la **Autorización de Salida Oficial - Camioneta (Amarok)**.
 
+## Arquitectura: código en GitHub, datos en local
+
+- **Motor (código):** versionado en GitHub → `https://github.com/damonhawanna/control-de-salida-vehicular`
+- **Base de datos:** `vehiculos.db` permanece **localmente**, nunca se sube al repositorio (`.gitignore` excluye `*.db`, Excel y fotos).
+- Por eso actualizar el sistema con `git pull` **no borra ni toca los datos**.
+
+### Actualizar el motor sin perder datos
+```powershell
+cd "C:\Users\efe\Downloads\sistema-vehículo"
+git pull
+python app.py
+```
+Si hay cambios en `requirements.txt`: `python -m pip install -r requirements.txt`.
+
+### Ubicación de la base de datos
+Por defecto se crea `vehiculos.db` junto a `app.py`. Para ponerla en otra carpeta (por ejemplo una carpeta compartida de la red local, o una unidad con respaldo):
+
+```powershell
+$env:DB_PATH = "D:\Datos\vehiculos.db"
+python app.py
+```
+
+> Si se usa una carpeta compartida con varios equipos accediendo al mismo SQLite, conviene hacer copias de seguridad periódicas del archivo `.db`. Para acceso intensivo simultáneo, migrar luego a PostgreSQL/MySQL.
+
+### Respaldos
+Copiar periódicamente `vehiculos.db` a otra ubicación (OneDrive, USB, servidor). Antes de copiar, conviene detener la app o usar el comando de respaldo de SQLite para garantizar consistencia.
+
 ## Qué hace
 - Registro de autorizaciones (número correlativo automático por año, fecha, memorándum, motivo).
 - Catálogo de personal/conductores (autocompleta DNI, licencia, cargo).
@@ -30,18 +57,18 @@ La app escucha en `0.0.0.0:5000`. Otros equipos en la misma red pueden entrar co
 
 (Permita el puerto 5000 en el firewall de Windows si es necesario.)
 
-## Migración a servidor / hosting (siguiente paso)
-La app está lista para migrarse:
+## Migración futura a servidor / hosting
+Cuando se requiera acceso por internet:
 - **Servidor propio / VPS:** ejecutar con `gunicorn` (Linux) o `waitress` (Windows) detrás de Nginx/IIS; configurar dominio y HTTPS.
-- **Hosting PaaS:** Render/Railway/Fly.io/etc. Definir `PORT` por entorno.
-- **Base de datos:** actualmente usa SQLite (`vehiculos.db`). Para varios usuarios concurrentes en internet se recomienda migrar a PostgreSQL (el esquema es simple).
+- **Hosting PaaS:** Render/Railway/Fly.io/etc., definiendo `PORT` y `DB_PATH` por entorno.
+- **Base de datos:** el esquema actual es SQLite; para concurrencia alta se recomienda migrar a PostgreSQL.
 
-Variables de entorno útiles:
-- `PORT` (por defecto 5000)
+Variables de entorno:
+- `PORT` (por defecto `5000`)
+- `DB_PATH` (por defecto `vehiculos.db` junto a `app.py`)
 
-## Datos
-- Base de datos: `vehiculos.db` (se crea automáticamente al iniciar).
-- Se precargan: vehículo Amarok (EGU-410) y un conductor de ejemplo (del documento).
+## Datos iniciales
+La base se crea automáticamente al iniciar y precarga el vehículo Amarok (EGU-410) y un conductor de ejemplo tomado del documento fuente.
 
 ## Nota
 La plantilla de impresión replica la hoja `CAMIONETA_ULTIMA` del Excel fuente.
