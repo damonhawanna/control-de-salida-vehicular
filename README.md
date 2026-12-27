@@ -5,6 +5,9 @@ Aplicación web local (multiusuario) para registrar y generar la **Autorización
 ## Arquitectura: código en GitHub, datos en local
 
 - **Motor (código):** versionado en GitHub → `https://github.com/damonhawanna/control-de-salida-vehicular`
+- **Sitio público (GitHub Pages):** `https://damonhawanna.github.io/control-de-salida-vehicular/`
+  - GitHub Pages solo aloja archivos estáticos: publica una **demo interactiva** del formulario y la vista previa imprimible (`docs/index.html`), con datos de ejemplo guardados en el navegador.
+  - El sistema operativo con la base de datos real corre en la PC local.
 - **Base de datos:** `vehiculos.db` permanece **localmente**, nunca se sube al repositorio (`.gitignore` excluye `*.db`, Excel y fotos).
 - Por eso actualizar el sistema con `git pull` **no borra ni toca los datos**.
 
