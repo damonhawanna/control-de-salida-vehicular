@@ -148,12 +148,17 @@ def init_db():
                 "CONDUCTOR",
             ),
         )
-    cur = db.execute("SELECT COUNT(*) FROM settings WHERE key='anio_texto'")
-    if cur.fetchone()[0] == 0:
-        db.execute(
-            "INSERT INTO settings (key, value) VALUES ('anio_texto', ?)",
-            ('"AÑO DE LA RECUPERACIÓN Y CONSOLIDACIÓN DE LA ECONOMÍA PERUANA"',),
-        )
+    seed_settings = {
+        "anio_texto": '"AÑO DE LA RECUPERACIÓN Y CONSOLIDACIÓN DE LA ECONOMÍA PERUANA"',
+        "memo_texto": "GOB.REG.HVCA/DREH/UGEL-CH.",
+        "distrito": "CHURCAMPA",
+        "provincia": "TAYACAJA",
+        "region": "HUANCAVELICA",
+    }
+    for key, val in seed_settings.items():
+        cur = db.execute("SELECT COUNT(*) FROM settings WHERE key=?", (key,))
+        if cur.fetchone()[0] == 0:
+            db.execute("INSERT INTO settings (key, value) VALUES (?, ?)", (key, val))
     db.commit()
     db.close()
 
@@ -183,6 +188,40 @@ def row_to_dict(row):
     return dict(row) if row else None
 
 
+def defaults_from_last():
+    """Valores reutilizables de la última salida para llenar rápido el formulario."""
+    today = datetime.now()
+    d = {
+        "numero": next_numero(today.year),
+        "anio": today.year,
+        "fecha": today.strftime("%Y-%m-%d"),
+        "anio_texto": get_setting("anio_texto", ""),
+        "memo_texto": get_setting("memo_texto", ""),
+        "distrito": get_setting("distrito", ""),
+        "provincia": get_setting("provincia", ""),
+        "region": get_setting("region", ""),
+        "hora_salida": today.strftime("%H:%M"),
+        "estado": "PENDIENTE",
+        "ultimo_km": "",
+    }
+    last = get_db().execute(
+        "SELECT * FROM authorizations ORDER BY id DESC LIMIT 1"
+    ).fetchone()
+    if last:
+        d["conductor_id"] = last["conductor_id"]
+        d["vehicle_id"] = last["vehicle_id"]
+        d["celular_chofer"] = last["celular_chofer"] or ""
+        d["ultimo_km"] = str(last["km_llegada"] or last["km_salida"] or "")
+        if last["km_llegada"] and str(last["km_llegada"]).isdigit():
+            d["km_salida"] = str(int(last["km_llegada"]) + 1)
+        else:
+            d["km_salida"] = last["km_salida"] or ""
+        for k in ("anio_texto", "memo_texto", "distrito", "provincia", "region"):
+            if last[k]:
+                d[k] = last[k]
+    return d
+
+
 @app.route("/")
 def index():
     q = request.args.get("q", "").strip()
@@ -199,15 +238,21 @@ def index():
         sql += """ AND (
             CAST(a.numero AS TEXT) LIKE ? OR a.memo_nro LIKE ? OR a.motivo LIKE ?
             OR p.nombres LIKE ? OR v.placa LIKE ? OR a.solicitante_nombre LIKE ?
+            OR a.lugar_destino LIKE ? OR a.distrito LIKE ? OR a.celular_chofer LIKE ?
         )"""
         like = f"%{q}%"
-        params.extend([like, like, like, like, like, like])
+        params.extend([like] * 9)
     if estado:
         sql += " AND a.estado = ?"
         params.append(estado)
-    sql += " ORDER BY a.anio DESC, a.numero DESC LIMIT 200"
+    sql += " ORDER BY a.fecha DESC, a.id DESC LIMIT 200"
     rows = get_db().execute(sql, params).fetchall()
-    return render_template("index.html", rows=rows, q=q, estado=estado)
+    counts = {
+        r["estado"]: r["n"]
+        for r in get_db().execute("SELECT estado, COUNT(*) AS n FROM authorizations GROUP BY estado")
+    }
+    total = sum(counts.values())
+    return render_template("index.html", rows=rows, q=q, estado=estado, counts=counts, total=total)
 
 
 @app.route("/autorizaciones/nueva", methods=["GET", "POST"])
@@ -215,19 +260,30 @@ def nueva():
     db = get_db()
     vehicles = db.execute("SELECT * FROM vehicles WHERE activo=1 ORDER BY placa").fetchall()
     people = db.execute("SELECT * FROM people WHERE activo=1 ORDER BY nombres").fetchall()
-    today = datetime.now()
-    defaults = {
-        "numero": next_numero(today.year),
-        "anio": today.year,
-        "fecha": today.strftime("%Y-%m-%d"),
-        "anio_texto": get_setting("anio_texto", ""),
-        "memo_texto": "GOB.REG.HVCA/DREH/UGEL-CH.",
-        "vehicle_id": vehicles[0]["id"] if vehicles else None,
-        "estado": "PENDIENTE",
-    }
+    defaults = defaults_from_last()
+    if vehicles and not defaults.get("vehicle_id"):
+        defaults["vehicle_id"] = vehicles[0]["id"]
     if request.method == "POST":
         return guardar(None)
     return render_template("form.html", a=defaults, vehicles=vehicles, people=people, mode="nueva")
+
+
+@app.route("/autorizaciones/<int:auth_id>/duplicar")
+def duplicar(auth_id):
+    """Prepara una salida nueva tomando datos reutilizables de una autorización."""
+    db = get_db()
+    src = db.execute("SELECT * FROM authorizations WHERE id=?", (auth_id,)).fetchone()
+    if not src:
+        abort(404)
+    d = defaults_from_last()
+    for k in ("vehicle_id", "conductor_id", "anio_texto", "memo_texto",
+              "distrito", "provincia", "region", "lugar_destino", "celular_chofer"):
+        if src[k]:
+            d[k] = src[k]
+    d["duplicada_de"] = src["id"]
+    vehicles = db.execute("SELECT * FROM vehicles WHERE activo=1 ORDER BY placa").fetchall()
+    people = db.execute("SELECT * FROM people WHERE activo=1 ORDER BY nombres").fetchall()
+    return render_template("form.html", a=d, vehicles=vehicles, people=people, mode="nueva")
 
 
 def _int(val):
@@ -291,9 +347,10 @@ def guardar(auth_id):
         "updated_at": datetime.now().isoformat(timespec="seconds"),
     }
 
-    # persist anio_texto as default setting for next time
-    if data["anio_texto"]:
-        set_setting("anio_texto", data["anio_texto"])
+    # recordar valores reutilizables para la próxima salida
+    for key in ("anio_texto", "memo_texto", "distrito", "provincia", "region"):
+        if data[key]:
+            set_setting(key, data[key])
 
     if auth_id is None:
         data["created_at"] = data["updated_at"]

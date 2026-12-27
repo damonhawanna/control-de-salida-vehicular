@@ -26,7 +26,9 @@
   .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:20px; }
   .section-title { font-size:13px; font-weight:700; color:#1a3a5c; text-transform:uppercase; letter-spacing:.3px; margin:0 0 14px; padding-bottom:8px; border-bottom:1px solid #e6ecf2; }
   .field { display:flex; flex-direction:column; gap:5px; margin-bottom:12px; }
-  .field label { font-size:12px; font-weight:600; color:#475569; }
+  .field label { font-size:12px; font-weight:600; color:#475569; display:flex; justify-content:space-between; align-items:center; }
+  .mini { border:1px solid #cbd5e1; background:#f8fafc; color:#1d4ed8; border-radius:5px; font-size:10px; padding:2px 6px; cursor:pointer; font-weight:600; }
+  .mini:hover { background:#eef4fb; }
   .field input, .field select, .field textarea { padding:9px 11px; border:1px solid #cfd9e6; border-radius:8px; font:inherit; font-size:14px; }
   .field textarea { min-height:80px; resize:vertical; }
   .row2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
@@ -44,7 +46,8 @@
   .sheet td, .sheet th { border:1px solid #000; padding:3px 5px; vertical-align:top; }
   .sheet .lbl { font-weight:bold; font-size:10px; }
   .sheet .sec { font-weight:bold; font-size:10px; margin-top:10px; }
-  .sheet .obs { border:1px solid #000; padding:5px; min-height:46px; font-size:10px; margin-top:4px; text-align:justify; }
+  .sheet .obs { border:1px solid #000; padding:5px; min-height:46px; font-size:11px; margin-top:4px; text-align:justify; }
+  .sheet .value-lg { font-size:11px; font-weight:bold; }
   .sheet .sigs { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; text-align:center; margin-top:26px; font-size:9px; }
   .sheet .sig-space { height:115px; }
   .sheet .sig { border-top:1px solid #000; padding-top:3px; font-weight:bold; }
@@ -100,7 +103,7 @@
       <div class="section-title">Demo del formulario</div>
       <form id="f">
         <div class="row3">
-          <div class="field"><label>Fecha</label><input type="date" id="fecha"></div>
+          <div class="field"><label>Fecha <button class="mini" type="button" onclick="today()">Hoy</button></label><input type="date" id="fecha"></div>
           <div class="field"><label>N° autorización</label><input type="number" id="numero" min="1"></div>
           <div class="field"><label>Memorándum N°</label><input type="text" id="memo"></div>
         </div>
@@ -108,12 +111,12 @@
         <div class="field"><label>Referencia memorándum</label><input type="text" id="memoTexto"></div>
         <div class="row2">
           <div class="field"><label>Conductor</label><select id="conductor"></select></div>
-          <div class="field"><label>Hora de salida</label><input type="time" id="horaSalida"></div>
+          <div class="field"><label>Hora de salida <button class="mini" type="button" onclick="now('horaSalida')">Ahora</button></label><input type="time" id="horaSalida"></div>
         </div>
         <div class="row3">
           <div class="field"><label>Celular del chofer</label><input type="text" id="celular"></div>
           <div class="field"><label>Km salida (sede)</label><input type="number" id="kmSalida" min="0"></div>
-          <div class="field"><label>Km llegada (destino)</label><input type="number" id="kmLlegada" min="0"></div>
+          <div class="field"><label>Km llegada <button class="mini" type="button" onclick="document.getElementById('kmLlegada').value=document.getElementById('kmSalida').value">= Salida</button></label><input type="number" id="kmLlegada" min="0"></div>
         </div>
         <div class="field"><label>Detalle del trabajo / motivo</label><textarea id="motivo"></textarea></div>
         <div class="row3">
@@ -238,6 +241,16 @@ function esc(s) {
   return String(s || "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
 function ck(v) { return v ? "X" : ""; }
+function today() {
+  const d = new Date();
+  document.getElementById('fecha').value = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  readForm(); render();
+}
+function now(id) {
+  const d = new Date();
+  document.getElementById(id).value = String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+  readForm(); render();
+}
 function meses(){ return ["ENERO","FEBRERO","MARZO","ABRIL","MAYO","JUNIO","JULIO","AGOSTO","SETIEMBRE","OCTUBRE","NOVIEMBRE","DICIEMBRE"]; }
 function partesFecha(f) {
   const p = String(f || "").split("-");
@@ -268,7 +281,7 @@ function render() {
     <div class="sec">DATOS DEL VIAJE / DESTINO</div>
     <table>
       <tr><td class="lbl">DISTRITO</td><td>${esc(state.distrito)}</td><td class="lbl">PROVINCIA</td><td>${esc(state.provincia)}</td><td class="lbl">REGIÓN</td><td>${esc(state.region)}</td></tr>
-      <tr><td class="lbl" colspan="2">LUGAR DE DESTINO</td><td colspan="4">${esc(state.lugarDestino)}</td></tr>
+      <tr><td class="lbl" colspan="2">LUGAR DE DESTINO</td><td colspan="4" class="value-lg">${esc(state.lugarDestino)}</td></tr>
     </table>
     <div class="sec" style="text-align:center;text-decoration:underline;margin-top:10px;">PASE DE SALIDA DE VEHÍCULO OFICIAL DE LA UNIDAD DE GESTIÓN EDUCATIVA LOCAL DE CHURCAMPA</div>
     <div class="sec">DATOS DEL VEHÍCULO</div>

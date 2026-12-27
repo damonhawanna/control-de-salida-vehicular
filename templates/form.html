@@ -4,20 +4,25 @@
 <div class="page-header">
   <div>
     <h1>{{ 'Nueva autorización' if mode=='nueva' else 'Editar autorización N° ' ~ a['numero'] }}</h1>
-    <p>Complete los datos. El documento se genera automáticamente con el formato oficial.</p>
+    <p>
+      Los datos reutilizables (entidad, ubicación, conductor, kilometraje) se completan solos.
+      {% if a.get('duplicada_de') %}<span class="badge badge-en_curso">Duplicada de N° {{ a['duplicada_de'] }}</span>{% endif %}
+    </p>
   </div>
+  <a class="btn" href="{{ url_for('index') }}">← Volver al listado</a>
 </div>
 
 <form method="post" class="card">
   <div class="section-title">Datos de la autorización</div>
   <div class="grid grid-4">
     <div class="field">
-      <label>Fecha</label>
+      <label>Fecha <span class="required">*</span></label>
       <input type="date" name="fecha" id="fecha" value="{{ a['fecha'] }}" required>
     </div>
     <div class="field">
-      <label>N° de autorización (auto)</label>
+      <label>N° autorización (auto)</label>
       <input type="number" name="numero" id="numero" value="{{ a['numero'] }}" required min="1">
+      <span class="help">Correlativo por año</span>
     </div>
     <div class="field">
       <label>Estado</label>
@@ -29,8 +34,11 @@
       </select>
     </div>
     <div class="field">
-      <label>Hora de salida</label>
-      <input type="time" name="hora_salida" value="{{ a['hora_salida'] or '' }}">
+      <label>Hora de salida <span class="required">*</span></label>
+      <div class="input-row">
+        <input type="time" name="hora_salida" id="hora_salida" value="{{ a['hora_salida'] or '' }}" required>
+        <button class="btn" type="button" onclick="setNow('hora_salida')">Ahora</button>
+      </div>
     </div>
   </div>
 
@@ -55,8 +63,8 @@
   <div class="section-title">Datos del usuario / conductor</div>
   <div class="grid grid-3">
     <div class="field">
-      <label>Conductor (del catálogo)</label>
-      <select name="conductor_id" id="conductor_id">
+      <label>Conductor <span class="required">*</span></label>
+      <select name="conductor_id" id="conductor_id" required>
         <option value="">-- Seleccionar --</option>
         {% for p in people %}
         <option value="{{ p['id'] }}" {% if (a['conductor_id']|string) == (p['id']|string) %}selected{% endif %}>
@@ -96,14 +104,24 @@
     <div class="field">
       <label>Celular del chofer</label>
       <input type="text" name="celular_chofer" id="celular_chofer" value="{{ a['celular_chofer'] or '' }}" placeholder="Ej. 987654321">
+      <span class="help">Autocompleta desde Personal</span>
     </div>
     <div class="field">
-      <label>Kilometraje salida (sede principal)</label>
-      <input type="number" name="km_salida" value="{{ a['km_salida'] or '' }}" min="0" placeholder="Ej. 125400">
+      <label>Km salida (sede principal)</label>
+      <div class="input-row">
+        <input type="number" name="km_salida" id="km_salida" value="{{ a['km_salida'] or '' }}" min="0" placeholder="Ej. 125400">
+        {% if a.get('ultimo_km') %}
+        <button class="btn" type="button" onclick="document.getElementById('km_salida').value='{{ a['ultimo_km'] }}'">Últ. {{ a['ultimo_km'] }}</button>
+        {% endif %}
+      </div>
+      <span class="help">Sugerencia: último km registrado {{ a.get('ultimo_km') or '—' }}</span>
     </div>
     <div class="field">
-      <label>Kilometraje llegada (destino)</label>
-      <input type="number" name="km_llegada" value="{{ a['km_llegada'] or '' }}" min="0" placeholder="Ej. 125520">
+      <label>Km llegada (destino)</label>
+      <div class="input-row">
+        <input type="number" name="km_llegada" id="km_llegada" value="{{ a['km_llegada'] or '' }}" min="0" placeholder="Se llena al regresar">
+        <button class="btn" type="button" onclick="copyKm()">= Salida</button>
+      </div>
     </div>
   </div>
   <p class="muted" style="font-size:12px; margin-top:10px;">Para agregar o editar conductores, use <a href="{{ url_for('personas') }}" target="_blank">Personal</a>.</p>
@@ -134,8 +152,8 @@
   <div class="hr"></div>
   <div class="section-title">Detalle del trabajo / motivo</div>
   <div class="field">
-    <label>Descripción</label>
-    <textarea name="motivo" rows="4" placeholder="Describa el motivo de la salida, destino, comisión, etc.">{{ a['motivo'] or '' }}</textarea>
+    <label>Descripción <span class="required">*</span></label>
+    <textarea name="motivo" rows="3" placeholder="Describa el motivo de la salida, comisión, actividades...">{{ a['motivo'] or '' }}</textarea>
   </div>
 
   <div class="hr"></div>
@@ -155,8 +173,8 @@
     </div>
   </div>
   <div class="field" style="margin-top:14px;">
-    <label>Lugar de destino</label>
-    <input type="text" name="lugar_destino" value="{{ a['lugar_destino'] or '' }}" placeholder="Ej. I.E. Juan Velazco Alvarado - Antacalla, Anco">
+    <label>Lugar de destino <span class="required">*</span></label>
+    <input type="text" name="lugar_destino" value="{{ a['lugar_destino'] or '' }}" required placeholder="Ej. I.E. Juan Velazco Alvarado - Antacalla, Anco">
   </div>
 
   <div class="hr"></div>
@@ -199,7 +217,10 @@
     </div>
     <div class="field">
       <label>Hora de devolución</label>
-      <input type="time" name="hora_devolucion" value="{{ a['hora_devolucion'] or '' }}">
+      <div class="input-row">
+        <input type="time" name="hora_devolucion" value="{{ a['hora_devolucion'] or '' }}">
+        <button class="btn" type="button" onclick="setNow('hora_devolucion')">Ahora</button>
+      </div>
     </div>
     <div class="field">
       <label>Solicitante (nombre, opcional)</label>
@@ -213,8 +234,9 @@
   <input type="hidden" name="solicitante_cargo" value="{{ a['solicitante_cargo'] or '' }}">
 
   <div class="form-actions">
-    <button class="btn btn-brand" type="submit">Guardar autorización</button>
+    <button class="btn btn-brand" type="submit">✓ Guardar autorización</button>
     <a class="btn" href="{{ url_for('index') }}">Cancelar</a>
+    <span class="muted" style="font-size:12px; margin-left:auto;">Campos con <span class="required">*</span> obligatorios</span>
   </div>
 </form>
 
@@ -276,6 +298,15 @@ async function refreshNumero() {
     const data = await res.json();
     document.getElementById('numero').value = data.numero;
   } catch(e) {}
+}
+function setNow(id) {
+  const d = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  document.getElementById(id).value = pad(d.getHours()) + ':' + pad(d.getMinutes());
+}
+function copyKm() {
+  const s = document.getElementById('km_salida').value;
+  if (s) document.getElementById('km_llegada').value = s;
 }
 document.getElementById('fecha').addEventListener('change', refreshNumero);
 // initial fill
