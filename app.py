@@ -790,7 +790,7 @@ def manifest():
         "start_url": "/",
         "display": "standalone",
         "background_color": "#f4f7fb",
-        "theme_color": "#1a5fb4",
+        "theme_color": "#244169",
         "icons": [],
     })
 

@@ -8,6 +8,12 @@
 *.jpg
 *.png
 
+# Permitir logos del sistema web
+!static/img/logo-ugel.png
+!static/img/logo-ugel-sm.png
+!docs/logo-ugel.png
+!docs/logo-ugel-sm.png
+
 # Python
 __pycache__/
 *.py[cod]

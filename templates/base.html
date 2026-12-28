@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#1a5fb4">
+  <meta name="theme-color" content="#244169">
   <title>{% block title %}Sistema Vehículo{% endblock %} - UGEL Churcampa</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   <link rel="manifest" href="{{ url_for('manifest') }}">
@@ -12,7 +12,7 @@
   {% if current_user %}
   <nav class="topbar">
     <div class="brand">
-      <div class="brand-mark">UGEL</div>
+      <img src="{{ url_for('static', filename='img/logo-ugel.png') }}" alt="Logo UGEL Churcampa" class="brand-logo">
       <div>
         <div class="brand-title">Control de Salida Vehicular</div>
         <div class="brand-sub">UGEL Churcampa · Camioneta Amarok EGU-410</div>

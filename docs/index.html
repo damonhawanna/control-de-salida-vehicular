@@ -5,11 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sistema de Salida de Vehículos · UGEL Churcampa</title>
 <style>
-  :root { --brand:#1a5fb4; --brand-dark:#134a8c; --ink:#1f2a37; --muted:#64748b; --line:#d9e2ef; --bg:#f4f7fb; }
+  :root { --brand:#34599f; --brand-dark:#244169; --ink:#1f2a37; --muted:#64748b; --line:#d9e2ef; --bg:#f4f7fb; }
   * { box-sizing:border-box; }
   body { margin:0; font-family:"Segoe UI",Tahoma,Arial,sans-serif; background:var(--bg); color:var(--ink); }
-  header { background:#fff; border-bottom:1px solid var(--line); padding:16px 24px; display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+  header { background:#fff; border-bottom:1px solid var(--line); border-top:4px solid var(--brand-dark); padding:14px 24px; display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; }
   .brand { display:flex; align-items:center; gap:12px; }
+  .brand-logo { width:54px; height:54px; object-fit:contain; flex:none; }
   .mark { background:var(--brand); color:#fff; font-weight:800; padding:10px 12px; border-radius:8px; font-size:14px; }
   .brand h1 { margin:0; font-size:18px; }
   .brand small { color:var(--muted); font-size:12px; }
@@ -69,7 +70,7 @@
 <body>
 <header>
   <div class="brand">
-    <div class="mark">UGEL</div>
+    <img src="logo-ugel.png" alt="Logo UGEL Churcampa" class="brand-logo">
     <div>
       <h1>Sistema de Salida de Vehículos</h1>
       <small>UGEL Churcampa · Camioneta Amarok</small>
