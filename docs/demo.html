@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sistema de Salida de Vehículos · UGEL Churcampa</title>
+<style>
+  :root { --brand:#34599f; --brand-dark:#244169; --ink:#1f2a37; --muted:#64748b; --line:#d9e2ef; --bg:#f4f7fb; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI",Tahoma,Arial,sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:#fff; border-bottom:1px solid var(--line); border-top:4px solid var(--brand-dark); padding:14px 24px; display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+  .brand { display:flex; align-items:center; gap:12px; }
+  .brand-logo { width:54px; height:54px; object-fit:contain; flex:none; }
+  .mark { background:var(--brand); color:#fff; font-weight:800; padding:10px 12px; border-radius:8px; font-size:14px; }
+  .brand h1 { margin:0; font-size:18px; }
+  .brand small { color:var(--muted); font-size:12px; }
+  .header-links a { display:inline-block; padding:9px 14px; border-radius:8px; text-decoration:none; font-size:14px; color:#334155; }
+  .header-links a.primary { background:var(--brand); color:#fff; font-weight:600; }
+  .wrap { max-width:1180px; margin:24px auto; padding:0 20px; }
+  .banner { background:#fffbeb; border:1px solid #fde68a; color:#92400e; border-radius:10px; padding:12px 16px; font-size:13px; margin-bottom:18px; }
+  .hero { background:#fff; border:1px solid var(--line); border-radius:12px; padding:22px; margin-bottom:18px; }
+  .hero h2 { margin:0 0 8px; font-size:22px; }
+  .hero p { margin:6px 0; color:#475569; font-size:14px; }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; }
+  .chip { background:#eef4fb; color:#1e40af; border:1px solid #d5e5fb; border-radius:999px; padding:5px 12px; font-size:12px; font-weight:600; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:18px; align-items:start; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:20px; }
+  .section-title { font-size:13px; font-weight:700; color:#1a3a5c; text-transform:uppercase; letter-spacing:.3px; margin:0 0 14px; padding-bottom:8px; border-bottom:1px solid #e6ecf2; }
+  .field { display:flex; flex-direction:column; gap:5px; margin-bottom:12px; }
+  .field label { font-size:12px; font-weight:600; color:#475569; display:flex; justify-content:space-between; align-items:center; }
+  .mini { border:1px solid #cbd5e1; background:#f8fafc; color:#1d4ed8; border-radius:5px; font-size:10px; padding:2px 6px; cursor:pointer; font-weight:600; }
+  .mini:hover { background:#eef4fb; }
+  .field input, .field select, .field textarea { padding:9px 11px; border:1px solid #cfd9e6; border-radius:8px; font:inherit; font-size:14px; }
+  .field textarea { min-height:80px; resize:vertical; }
+  .row2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .row3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; }
+  .btn { display:inline-block; padding:10px 16px; border-radius:8px; border:1px solid #cfd9e6; background:#fff; color:#334155; font:inherit; font-size:14px; cursor:pointer; }
+  .btn.primary { background:var(--brand); border-color:var(--brand); color:#fff; font-weight:600; }
+  .btn.green { background:#0f766e; border-color:#0f766e; color:#fff; font-weight:600; }
+  .checks { display:grid; grid-template-columns:1fr 1fr; gap:8px; font-size:13px; }
+  .checks label { display:flex; gap:8px; align-items:center; }
+  .preview-head { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
+  .sheet { border:1px solid #bbb; padding:18px; background:#fff; font-family:Arial,Helvetica,sans-serif; font-size:11px; color:#000; }
+  .sheet .top { text-align:center; font-weight:bold; }
+  .sheet .doc { font-size:12px; text-decoration:underline; margin-top:5px; }
+  .sheet table { width:100%; border-collapse:collapse; margin-top:10px; }
+  .sheet td, .sheet th { border:1px solid #000; padding:3px 5px; vertical-align:top; }
+  .sheet .lbl { font-weight:bold; font-size:10px; }
+  .sheet .sec { font-weight:bold; font-size:10px; margin-top:10px; }
+  .sheet .obs { border:1px solid #000; padding:5px; min-height:46px; font-size:11px; margin-top:4px; text-align:justify; }
+  .sheet .value-lg { font-size:11px; font-weight:bold; }
+  .sheet .sigs { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; text-align:center; margin-top:26px; font-size:9px; }
+  .sheet .sig-space { height:115px; }
+  .sheet .sig { border-top:1px solid #000; padding-top:3px; font-weight:bold; }
+  .sheet .sig-sub { font-size:8px; color:#444; margin-top:6px; line-height:1.2; }
+  .sheet .check { display:inline-block; width:12px; height:12px; border:1px solid #000; line-height:12px; text-align:center; font-weight:bold; }
+  footer { text-align:center; color:#8a94a3; font-size:12px; padding:20px 0 36px; }
+  @media (max-width:900px){ .grid,.row2,.row3 { grid-template-columns:1fr; } }
+  @media print {
+    header, .banner, .hero, #form-card, .preview-head, footer { display:none !important; }
+    body { background:#fff; }
+    .wrap { max-width:none; margin:0; padding:0; }
+    .grid { display:block; }
+    #preview-card, .card { border:none; padding:0; }
+    .sheet { border:none; padding:0; }
+    @page { size:A4 portrait; margin:10mm; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <img src="logo-ugel.png" alt="Logo UGEL Churcampa" class="brand-logo">
+    <div>
+      <h1>Sistema de Salida de Vehículos</h1>
+      <small>UGEL Churcampa · Camioneta Amarok</small>
+    </div>
+  </div>
+  <div class="header-links">
+    <a href="https://github.com/damonhawanna/control-de-salida-vehicular" target="_blank" rel="noopener">Repositorio</a>
+    <a class="primary" href="index.html">Ir al sistema (Supabase)</a>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="banner">
+    <strong>Demo interactiva con datos ficticios.</strong> Esta vista previa funciona sin conexión y guarda los datos solo en tu navegador. El sistema operativo con login, base de datos, correos y rastreo GPS está en <a href="index.html">index.html</a> (conectado a Supabase).
+  </div>
+
+  <section class="hero">
+    <h2>Autorización de Salida Oficial - Camioneta</h2>
+    <p>Digitalización del formato de salida de la camioneta oficial de la UGEL Churcampa: numeración correlativa, autocompletado de conductor y vehículo, checklist de accesorios, control de devolución e impresión/PDF del documento.</p>
+    <div class="chips">
+      <span class="chip">Motor en GitHub</span>
+      <span class="chip">Base de datos en local</span>
+      <span class="chip">Multiusuario en red local</span>
+      <span class="chip">Documento imprimible / PDF</span>
+    </div>
+  </section>
+
+  <div class="grid" id="demo">
+    <div class="card" id="form-card">
+      <div class="section-title">Demo del formulario</div>
+      <form id="f">
+        <div class="row3">
+          <div class="field"><label>Fecha <button class="mini" type="button" onclick="today()">Hoy</button></label><input type="date" id="fecha"></div>
+          <div class="field"><label>N° autorización</label><input type="number" id="numero" min="1"></div>
+          <div class="field"><label>Memorándum N°</label><input type="text" id="memo"></div>
+        </div>
+        <div class="field"><label>Encabezado de año</label><input type="text" id="anioTexto"></div>
+        <div class="field"><label>Referencia memorándum</label><input type="text" id="memoTexto"></div>
+        <div class="row2">
+          <div class="field"><label>Conductor</label><select id="conductor"></select></div>
+          <div class="field"><label>Hora de salida <button class="mini" type="button" onclick="now('horaSalida')">Ahora</button></label><input type="time" id="horaSalida"></div>
+        </div>
+        <div class="row3">
+          <div class="field"><label>Celular del chofer</label><input type="text" id="celular"></div>
+          <div class="field"><label>Km salida (sede)</label><input type="number" id="kmSalida" min="0"></div>
+          <div class="field"><label>Km llegada <button class="mini" type="button" onclick="document.getElementById('kmLlegada').value=document.getElementById('kmSalida').value">= Salida</button></label><input type="number" id="kmLlegada" min="0"></div>
+        </div>
+        <div class="field"><label>Detalle del trabajo / motivo</label><textarea id="motivo"></textarea></div>
+        <div class="row3">
+          <div class="field"><label>Distrito</label><input type="text" id="distrito"></div>
+          <div class="field"><label>Provincia</label><input type="text" id="provincia"></div>
+          <div class="field"><label>Región</label><input type="text" id="region"></div>
+        </div>
+        <div class="field"><label>Lugar de destino</label><input type="text" id="lugarDestino"></div>
+        <div class="section-title" style="margin-top:6px;">Accesorios (salida)</div>
+        <div class="checks">
+          <label><input type="checkbox" id="extintor"> Extintor</label>
+          <label><input type="checkbox" id="tarjeta"> Tarjeta de propiedad</label>
+          <label><input type="checkbox" id="gato"> Llave de ruedas y gato</label>
+          <label><input type="checkbox" id="contacto"> Llave de contacto</label>
+        </div>
+        <div class="row2" style="margin-top:12px;">
+          <button class="btn primary" type="submit">Actualizar vista previa</button>
+          <button class="btn green" type="button" onclick="window.print()">Imprimir / PDF</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card" id="preview-card">
+      <div class="preview-head">
+        <div class="section-title" style="margin:0; border:none; padding:0;">Vista previa del documento</div>
+      </div>
+      <div class="sheet" id="sheet"></div>
+    </div>
+  </div>
+</div>
+
+<footer>Sistema de Salida de Vehículos · Código abierto en GitHub · Los datos reales permanecen en el equipo local</footer>
+
+<script>
+const VEHICULO = {
+  placa: "EGU-410",
+  patrimonial: "67825000 - 0002",
+  ubicacion: "CONTROL PATRIMONIAL",
+  detalle: "CAMIONETA: VOLKSWAGEN AMAROK, COLOR ROJO"
+};
+const PERSONAS = [
+  { id:1, nombres:"CHOFER DE EJEMPLO, DEMOSTRACIÓN", dni:"00000001", cargo:"CHOFER / CONDUCTOR", codmod:"00000001", lic:"P00000001", clase:"AIIIc", celular:"900000001" },
+  { id:2, nombres:"FUNCIONARIO DE EJEMPLO, DEMOSTRACIÓN", dni:"00000002", cargo:"JEFE DEL ORGANO DE CONTROL INSTITUCIONAL", codmod:"00000002", lic:"AC-0000001", clase:"A-1", celular:"" }
+];
+const DEFAULTS = {
+  fecha: "2026-12-27",
+  numero: 1,
+  memo: "1174",
+  anioTexto: '"AÑO DE LA RECUPERACIÓN Y CONSOLIDACIÓN DE LA ECONOMÍA PERUANA"',
+  memoTexto: "GOB.REG.HVCA/DREH/UGEL-CH.",
+  conductorId: 1,
+  horaSalida: "08:00",
+  celular: "900000001",
+  kmSalida: "125400",
+  kmLlegada: "125520",
+  motivo: "TRASLADAR AL PERSONAL DE LA SEDE DE LA UGEL CHURCAMPA, A FIN DE ASISTIR AL ENCUENTRO MACRO REGIONAL CENTRO, A REALIZARSE EN LA CIUDAD DE ICA - REGION ICA.",
+  distrito: "CHURCAMPA",
+  provincia: "TAYACAJA",
+  region: "HUANCAVELICA",
+  lugarDestino: "I.E. JUAN VELAZCO ALVARADO - ANTACALLA, DISTRITO DE ANCO",
+  extintor: true, tarjeta: true, gato: true, contacto: true
+};
+
+const KEY = "demo_salida_vehiculo_v2";
+const loadState = () => {
+  try { return Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem(KEY) || "{}")); }
+  catch(e) { return Object.assign({}, DEFAULTS); }
+};
+const state = loadState();
+
+const sel = document.getElementById("conductor");
+PERSONAS.forEach(p => {
+  const o = document.createElement("option");
+  o.value = p.id; o.textContent = p.nombres + " (" + p.dni + ")";
+  sel.appendChild(o);
+});
+
+function fillForm() {
+  document.getElementById("fecha").value = state.fecha;
+  document.getElementById("numero").value = state.numero;
+  document.getElementById("memo").value = state.memo;
+  document.getElementById("anioTexto").value = state.anioTexto;
+  document.getElementById("memoTexto").value = state.memoTexto;
+  document.getElementById("conductor").value = state.conductorId;
+  document.getElementById("horaSalida").value = state.horaSalida;
+  document.getElementById("celular").value = state.celular;
+  document.getElementById("kmSalida").value = state.kmSalida;
+  document.getElementById("kmLlegada").value = state.kmLlegada;
+  document.getElementById("motivo").value = state.motivo;
+  document.getElementById("distrito").value = state.distrito;
+  document.getElementById("provincia").value = state.provincia;
+  document.getElementById("region").value = state.region;
+  document.getElementById("lugarDestino").value = state.lugarDestino;
+  document.getElementById("extintor").checked = !!state.extintor;
+  document.getElementById("tarjeta").checked = !!state.tarjeta;
+  document.getElementById("gato").checked = !!state.gato;
+  document.getElementById("contacto").checked = !!state.contacto;
+}
+function readForm() {
+  state.fecha = document.getElementById("fecha").value;
+  state.numero = document.getElementById("numero").value;
+  state.memo = document.getElementById("memo").value;
+  state.anioTexto = document.getElementById("anioTexto").value;
+  state.memoTexto = document.getElementById("memoTexto").value;
+  state.conductorId = Number(document.getElementById("conductor").value);
+  state.horaSalida = document.getElementById("horaSalida").value;
+  state.celular = document.getElementById("celular").value;
+  state.kmSalida = document.getElementById("kmSalida").value;
+  state.kmLlegada = document.getElementById("kmLlegada").value;
+  state.motivo = document.getElementById("motivo").value;
+  state.distrito = document.getElementById("distrito").value;
+  state.provincia = document.getElementById("provincia").value;
+  state.region = document.getElementById("region").value;
+  state.lugarDestino = document.getElementById("lugarDestino").value;
+  state.extintor = document.getElementById("extintor").checked;
+  state.tarjeta = document.getElementById("tarjeta").checked;
+  state.gato = document.getElementById("gato").checked;
+  state.contacto = document.getElementById("contacto").checked;
+  localStorage.setItem(KEY, JSON.stringify(state));
+}
+function esc(s) {
+  return String(s || "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function ck(v) { return v ? "X" : ""; }
+function today() {
+  const d = new Date();
+  document.getElementById('fecha').value = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  readForm(); render();
+}
+function now(id) {
+  const d = new Date();
+  document.getElementById(id).value = String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+  readForm(); render();
+}
+function meses(){ return ["ENERO","FEBRERO","MARZO","ABRIL","MAYO","JUNIO","JULIO","AGOSTO","SETIEMBRE","OCTUBRE","NOVIEMBRE","DICIEMBRE"]; }
+function partesFecha(f) {
+  const p = String(f || "").split("-");
+  return { d:p[2]||"", m:p[1]||"", a:(p[0]||"").slice(-2), a4:p[0]||"" };
+}
+function render() {
+  const p = PERSONAS.find(x => x.id === Number(state.conductorId)) || PERSONAS[0];
+  const f = partesFecha(state.fecha);
+  document.getElementById("sheet").innerHTML = `
+    <div class="top">${esc(state.anioTexto)}</div>
+    <div class="top">UNIDAD DE GESTIÓN EDUCATIVA LOCAL DE CHURCAMPA</div>
+    <div class="top doc">AUTORIZACIÓN DE SALIDA OFICIAL - CAMIONETA</div>
+    <table>
+      <tr><td class="lbl">FECHA</td><td class="lbl" style="text-align:center;">DÍA</td><td class="lbl" style="text-align:center;">MES</td><td class="lbl" style="text-align:center;">AÑO</td><td class="lbl" style="text-align:center;">N° AUTORIZACIÓN</td></tr>
+      <tr><td></td><td style="text-align:center;">${esc(f.d)}</td><td style="text-align:center;">${esc(f.m)}</td><td style="text-align:center;">${esc(f.a)}</td><td style="text-align:center;font-size:14px;font-weight:bold;">${esc(state.numero)}</td></tr>
+      <tr><td class="lbl" colspan="3">REFERENCIA: MEMORÁNDUM N° ${esc(state.memo)}</td><td colspan="2">${esc(state.memoTexto)}</td></tr>
+    </table>
+    <div class="sec">DATOS DEL USUARIO</div>
+    <table>
+      <tr><td class="lbl">APELLIDOS Y NOMBRES:</td><td colspan="5">${esc(p.nombres)}</td></tr>
+      <tr><td class="lbl">CARGO:</td><td colspan="5">${esc(p.cargo)}</td></tr>
+      <tr><td class="lbl">D.N.I. N°</td><td>${esc(p.dni)}</td><td class="lbl">CÓDIGO MODULAR</td><td colspan="3">${esc(p.codmod)}</td></tr>
+      <tr><td class="lbl">LICENCIA DE CONDUCIR N°:</td><td>${esc(p.lic)}</td><td class="lbl">CLASE</td><td colspan="3">${esc(p.clase)}</td></tr>
+      <tr><td class="lbl">CELULAR DEL CHOFER:</td><td colspan="5">${esc(state.celular || p.celular)}</td></tr>
+    </table>
+    <div class="sec">DETALLE DEL TRABAJO A REALIZAR</div>
+    <div class="obs">${esc(state.motivo)}</div>
+    <div class="sec">DATOS DEL VIAJE / DESTINO</div>
+    <table>
+      <tr><td class="lbl">DISTRITO</td><td>${esc(state.distrito)}</td><td class="lbl">PROVINCIA</td><td>${esc(state.provincia)}</td><td class="lbl">REGIÓN</td><td>${esc(state.region)}</td></tr>
+      <tr><td class="lbl" colspan="2">LUGAR DE DESTINO</td><td colspan="4" class="value-lg">${esc(state.lugarDestino)}</td></tr>
+    </table>
+    <div class="sec" style="text-align:center;text-decoration:underline;margin-top:10px;">PASE DE SALIDA DE VEHÍCULO OFICIAL DE LA UNIDAD DE GESTIÓN EDUCATIVA LOCAL DE CHURCAMPA</div>
+    <div class="sec">DATOS DEL VEHÍCULO</div>
+    <table>
+      <tr><td class="lbl">PLACA</td><td>${esc(VEHICULO.placa)}</td><td class="lbl">CÓDIGO PATRIMONIAL</td><td>${esc(VEHICULO.patrimonial)}</td></tr>
+      <tr><td class="lbl" colspan="2">LUGAR DE UBICACIÓN FÍSICA: ${esc(VEHICULO.ubicacion)}</td><td colspan="2">${esc(VEHICULO.detalle)}</td></tr>
+    </table>
+    <div class="sec">OBSERVACIONES:</div>
+    <div class="obs">El trabajador es responsable directo del mantenimiento, conservación y preservación en buen estado cada uno de los bienes patrimoniales que ha recibido para uso de la oficina; por lo tanto, el deterioro o la pérdida de alguno de ellos por descuido o negligencia da lugar a su reparación o reposición con fondos de su propio peculio. El bien debe permanecer en el local asignado, estando prohibido retirar del recinto en calidad de préstamo u otra, los infractores serán denunciados y penados de acuerdo a Ley.</div>
+    <div class="sigs">
+      <div><div class="sig-space"></div><div class="sig">SOLICITANTE</div><div class="sig-sub">Firma / Sello<br>Nombre y cargo</div></div>
+      <div><div class="sig-space"></div><div class="sig">CHOFER</div><div class="sig-sub">Firma / Sello<br>Nombre y cargo</div></div>
+      <div><div class="sig-space"></div><div class="sig">V°B° DE ADMINISTRACIÓN</div><div class="sig-sub">Firma / Sello<br>Nombre y cargo</div></div>
+      <div><div class="sig-space"></div><div class="sig">CONTROL PATRIMONIAL</div><div class="sig-sub">Firma / Sello<br>Nombre y cargo</div></div>
+    </div>
+    <table>
+      <tr><td class="lbl">RECIBIDO POR:</td><td>${esc(p.nombres)}</td><td class="lbl">HORA DE SALIDA</td><td>${esc(state.horaSalida)}</td></tr>
+      <tr><td class="lbl">KM SALIDA (SEDE)</td><td>${esc(state.kmSalida)}</td><td class="lbl">KM LLEGADA (DESTINO)</td><td>${esc(state.kmLlegada)}</td></tr>
+      <tr><td colspan="4" style="height:26px;">DEVOLUCIÓN: FECHA: ____________________  OBSERVACIONES: _______________________________________</td></tr>
+      <tr><td colspan="4" style="height:95px; vertical-align:bottom; text-align:center;"><div style="border-top:1px solid #000; padding-top:3px; font-weight:bold;">FIRMA / CP - DEVOLUCIÓN</div><div class="sig-sub">Firma / Sello<br>Nombre y cargo</div></td></tr>
+    </table>
+    <table>
+      <tr><td>EXTINTOR ( <span class="check">${ck(state.extintor)}</span> )</td><td>TARJETA DE PROPIEDAD ( <span class="check">${ck(state.tarjeta)}</span> )</td></tr>
+      <tr><td>LLAVE DE RUEDAS Y GATO ( <span class="check">${ck(state.gato)}</span> )</td><td>LLAVE DE CONTACTO ( <span class="check">${ck(state.contacto)}</span> )</td></tr>
+    </table>
+  `;
+}
+document.getElementById("f").addEventListener("submit", e => { e.preventDefault(); readForm(); render(); });
+document.getElementById("conductor").addEventListener("change", () => {
+  readForm();
+  const p = PERSONAS.find(x => x.id === Number(state.conductorId));
+  if (p && p.celular) { state.celular = p.celular; document.getElementById("celular").value = p.celular; }
+  render();
+});
+fillForm();
+render();
+</script>
+</body>
+</html>
