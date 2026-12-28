@@ -1,7 +1,7 @@
 // Configuración pública del proyecto Supabase.
-// Reemplace con la URL del proyecto y la clave ANON (pública) desde
-// Supabase → Project Settings → API. NUNCA coloque aquí la clave service_role.
+// Valores de Supabase → Project Settings → API.
+// Solo la clave publishable/anon (pública). NUNCA coloque aquí la clave service_role/secret.
 window.SUPABASE_CONFIG = {
-  URL: "https://TU-PROYECTO.supabase.co",
-  ANON_KEY: "TU-CLAVE-ANON-PUBLICA",
+  URL: "https://gwehvlbgtmginpvwqqur.supabase.co",
+  ANON_KEY: "sb_publishable_3Y5-T314O83m6uOYzqa_uw__pih_u11",
 };
