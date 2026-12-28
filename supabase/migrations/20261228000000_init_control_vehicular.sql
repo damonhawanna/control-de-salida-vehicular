@@ -189,7 +189,7 @@ create or replace function public.handle_new_user()
 returns trigger language plpgsql security definer set search_path = public as $$
 declare
   meta jsonb := coalesce(new.raw_user_meta_data, '{}'::jsonb);
-  v_rol text := lower(coalesce(meta->>'rol', 'CHOFER'));
+  v_rol text := upper(coalesce(meta->>'rol', 'CHOFER'));
   v_nombre text := coalesce(nullif(meta->>'nombre', ''), split_part(new.email, '@', 1));
   v_username text := coalesce(nullif(lower(meta->>'username'), ''), split_part(new.email, '@', 1));
   v_persona bigint := null;
@@ -197,8 +197,10 @@ begin
   if (meta->>'persona_id') ~ '^[0-9]+$' then
     v_persona := (meta->>'persona_id')::bigint;
   end if;
-  if v_rol not in ('CHOFER', 'PATRIMONIAL', 'ADMIN') then
-    v_rol := 'CHOFER';
+  if v_rol in ('CHOFER', 'PATRIMONIAL', 'ADMIN') then
+    null;
+  else
+    v_rol := 'CHOFER'; -- "elegir" u otros valores quedan como CHOFER
   end if;
   insert into public.profiles (id, username, nombre, rol, persona_id, email)
   values (new.id, v_username, v_nombre, v_rol, v_persona, new.email)
