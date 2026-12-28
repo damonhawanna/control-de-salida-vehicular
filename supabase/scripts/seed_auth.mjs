@@ -26,7 +26,7 @@ async function findUser(email) {
 
 const users = [
   {
-    email: process.env.MAIL_CHOFER ?? "chofer@ugelchurcampa.gob.pe",
+    email: process.env.MAIL_CHOFER ?? "80296294@huancavelica.edu.pe",
     password: process.env.SEED_CHOFER_PASSWORD ?? "Amarok2026!",
     user_metadata: {
       username: "manzoni",
@@ -36,7 +36,7 @@ const users = [
     },
   },
   {
-    email: process.env.MAIL_PATRIMONIAL ?? "controlpatrimonial@ugelchurcampa.gob.pe",
+    email: process.env.MAIL_PATRIMONIAL ?? "sasy_148@hotmail.com",
     password: process.env.SEED_PATRIMONIAL_PASSWORD ?? "Patrimonio2026!",
     user_metadata: {
       username: "patrimonial",

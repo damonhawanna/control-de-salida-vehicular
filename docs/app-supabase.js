@@ -866,7 +866,7 @@
       if (tipo === "login") {
         let email = String(f.username || "").trim();
         if (!email.includes("@")) {
-          const map = { manzoni: "chofer@ugelchurcampa.gob.pe", patrimonial: "controlpatrimonial@ugelchurcampa.gob.pe" };
+          const map = { manzoni: "80296294@huancavelica.edu.pe", patrimonial: "sasy_148@hotmail.com" };
           email = map[email.toLowerCase()] || `${email}@ugelchurcampa.gob.pe`;
         }
         const { error } = await sb.auth.signInWithPassword({ email, password: f.password });

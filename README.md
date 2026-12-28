@@ -59,14 +59,15 @@ en `audit_log`; `documentos_immutable()` protege la copia congelada.
 
 | Usuario (o correo) | Contraseña inicial | Rol | Permisos |
 |---|---|---|---|
-| `manzoni` → `chofer@ugelchurcampa.gob.pe` | `Amarok2026!` | `CHOFER` | Solicitar con autollenado, iniciar salida (consentimiento GPS), activar rastreo, registrar retorno; solo ve sus pases |
-| `patrimonial` → `controlpatrimonial@ugelchurcampa.gob.pe` | `Patrimonio2026!` | `PATRIMONIAL` | Ver todos los pases, autorizar/rechazar, monitorear GPS, conformar/cerrar, anular, catálogos y configuración |
+| `manzoni` → `80296294@huancavelica.edu.pe` | La que definiste al crear el usuario | `CHOFER` | Solicitar con autollenado, iniciar salida (consentimiento GPS), activar rastreo, registrar retorno; solo ve sus pases |
+| `patrimonial` → `sasy_148@hotmail.com` | La que definiste al crear el usuario | `PATRIMONIAL` | Ver todos los pases, autorizar/rechazar, monitorear GPS, conformar/cerrar, anular, catálogos y configuración |
 
 El login acepta el usuario corto (`manzoni`, `patrimonial`) o el correo completo. El trigger
 `handle_new_user()` sincroniza `auth.users` con `public.profiles` leyendo `raw_user_meta_data`
-(`rol`, `username`, `nombre`, `persona_id`). Para crear más usuarios, agréguelos en
-**Supabase → Authentication → Users** con `user_metadata` equivalents, o cambie el `rol` en
-`public.profiles` (`ADMIN` tiene acceso completo). Cambie las contraseñas antes de producción.
+(`rol`, `username`, `nombre`, `persona_id`). Si los usuarios se crearon manualmente sin esos
+metadatos, ejecuta en el SQL Editor la corrección de perfiles incluida en este README (o
+cámbielos desde *Table Editor → profiles*). El rol `ADMIN` tiene acceso completo. Cambie las
+contraseñas antes de producción.
 
 ## Puesta en marcha en Supabase
 
@@ -74,16 +75,58 @@ El login acepta el usuario corto (`manzoni`, `patrimonial`) o el correo completo
 2. **Ejecutar la migración** en *SQL Editor* (o con Supabase CLI `supabase db push`):
    - `supabase/migrations/20261228000000_init_control_vehicular.sql`
    - `supabase/seed.sql` (catálogo: Amarok EGU-410, chofer, textos y parámetros institucionales)
-3. **Crear los usuarios de Auth** con la *service_role* key (no exponer en el navegador):
+3. **Crear los usuarios de Auth**: puede hacerse desde *Authentication → Users → Add user*
+   (con **Auto Confirm User** activado) y luego ejecutar la corrección de perfiles de abajo,
+   o con el script automático en la PC (requiere Node.js y la *service_role* key de
+   *Project Settings → API*, que nunca va al frontend):
 
    ```powershell
-   $env:SUPABASE_URL = "https://TU-PROYECTO.supabase.co"
+   $env:SUPABASE_URL = "https://gwehvlbgtmginpvwqqur.supabase.co"
    $env:SUPABASE_SERVICE_ROLE_KEY = "TU-SERVICE-ROLE-KEY"
    node supabase/scripts/seed_auth.mjs
    ```
 
    Variables opcionales: `SEED_CHOFER_PASSWORD`, `SEED_PATRIMONIAL_PASSWORD`, `MAIL_CHOFER`,
-   `MAIL_PATRIMONIAL`. El script es idempotente: actualiza si el correo ya existe.
+   `MAIL_PATRIMONIAL`. El script es idempotente: crea o actualiza los dos usuarios y sincroniza
+   sus metadatos de rol automáticamente.
+
+   **Si creaste los usuarios manualmente en el Dashboard**, pega esto en *SQL Editor → Run*
+   para asignar roles, nombres y vincular al chofer con la tabla `people`:
+
+   ```sql
+   insert into public.profiles (id, username, nombre, rol, persona_id, email)
+   select u.id, 'manzoni', 'PEREZ QUINTANO, MANZONI', 'CHOFER',
+          (select id from public.people where dni = '80296294' limit 1), u.email
+   from auth.users u
+   where u.email = '80296294@huancavelica.edu.pe'
+     and not exists (select 1 from public.profiles p where p.id = u.id);
+
+   update public.profiles set
+     username = 'manzoni', nombre = 'PEREZ QUINTANO, MANZONI', rol = 'CHOFER',
+     persona_id = (select id from public.people where dni = '80296294' limit 1),
+     email = '80296294@huancavelica.edu.pe'
+   where id in (select id from auth.users where email = '80296294@huancavelica.edu.pe');
+
+   insert into public.profiles (id, username, nombre, rol, persona_id, email)
+   select u.id, 'patrimonial', 'CONTROL PATRIMONIAL', 'PATRIMONIAL', null, u.email
+   from auth.users u
+   where u.email = 'sasy_148@hotmail.com'
+     and not exists (select 1 from public.profiles p where p.id = u.id);
+
+   update public.profiles set
+     username = 'patrimonial', nombre = 'CONTROL PATRIMONIAL', rol = 'PATRIMONIAL',
+     persona_id = null, email = 'sasy_148@hotmail.com'
+   where id in (select id from auth.users where email = 'sasy_148@hotmail.com');
+
+   update public.settings set value = '80296294@huancavelica.edu.pe' where key = 'email_chofer';
+   update public.settings set value = 'sasy_148@hotmail.com' where key = 'email_patrimonial';
+
+   select id, username, nombre, rol, persona_id, email from public.profiles;
+   ```
+
+   La última fila debe mostrar un `CHOFER` con `persona_id = 1` y un `PATRIMONIAL`.
+   Si al iniciar sesión sale *"Email not confirmed"*, confirme ambos usuarios desde
+   *Authentication → Users* (o marque **Auto Confirm User** al crearlos).
 4. **Configurar el frontend**: editar `docs/supabase-config.js` con `URL` y `ANON_KEY`
    (*Project Settings → API → Project URL / anon public*) y hacer push a GitHub.
 5. **Redirect URLs** en *Authentication → URL Configuration → Redirect URLs*:
@@ -96,8 +139,8 @@ El login acepta el usuario corto (`manzoni`, `patrimonial`) o el correo completo
    supabase secrets set RESEND_API_KEY=re_XXXXXXXX
    supabase secrets set MAIL_FROM="UGEL Churcampa <correo-verificado@dominio>"
    supabase secrets set APP_BASE_URL="https://damonhawanna.github.io/control-de-salida-vehicular"
-   supabase secrets set MAIL_PATRIMONIAL="controlpatrimonial@ugelchurcampa.gob.pe"
-   supabase secrets set MAIL_CHOFER="chofer@ugelchurcampa.gob.pe"
+   supabase secrets set MAIL_PATRIMONIAL="sasy_148@hotmail.com"
+   supabase secrets set MAIL_CHOFER="80296294@huancavelica.edu.pe"
    ```
 
    Sin `RESEND_API_KEY` el ciclo **no se bloquea**: cada aviso queda como `PENDIENTE` en

@@ -17,7 +17,7 @@ insert into public.settings (key, value) values
   ('distrito', 'CHURCAMPA'),
   ('provincia', 'TAYACAJA'),
   ('region', 'HUANCAVELICA'),
-  ('email_patrimonial', 'controlpatrimonial@ugelchurcampa.gob.pe'),
-  ('email_chofer', 'chofer@ugelchurcampa.gob.pe'),
+  ('email_patrimonial', 'sasy_148@hotmail.com'),
+  ('email_chofer', '80296294@huancavelica.edu.pe'),
   ('gps_retencion_dias', '90')
 on conflict (key) do nothing;
