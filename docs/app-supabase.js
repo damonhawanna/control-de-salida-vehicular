@@ -69,7 +69,16 @@
     clearTimeout(flash._t);
     flash._t = setTimeout(() => { slot.innerHTML = ""; }, 6000);
   }
-  function fmtError(e) { return (e && (e.message || e.error_description)) || String(e || "Error"); }
+  const AUTH_MSGS = {
+    "Invalid login credentials": "Correo o contraseña incorrectos.",
+    "Email not confirmed": "Su correo aún no está confirmado. Confírmelo en Supabase → Authentication.",
+    "User not found": "No existe una cuenta con ese correo.",
+    "Invalid email": "El correo ingresado no es válido.",
+  };
+  function fmtError(e) {
+    const msg = (e && (e.message || e.error_description)) || String(e || "Error");
+    return AUTH_MSGS[msg] || msg;
+  }
   function openDocument(title, html) {
     $("#modal-title").textContent = title;
     // Un iframe aísla el CSS del pase oficial y permite imprimir solo ese documento.
