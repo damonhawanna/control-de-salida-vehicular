@@ -24,8 +24,12 @@ env/
 
 # Entornos / secretos
 .env
+.env.local
 *.pem
 *.key
+
+# Estado local de la CLI de Supabase (no subir)
+supabase/.temp/
 
 # SO / editores
 .DS_Store

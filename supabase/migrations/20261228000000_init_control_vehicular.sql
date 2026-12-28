@@ -469,3 +469,19 @@ create policy "pases_storage_read" on storage.objects for select to authenticate
     and (storage.foldername(name))[1] ~ '^[0-9]+$'
     and public.es_dueno((storage.foldername(name))[1]::bigint)
   );
+
+-- ----------------------------- Permisos -------------------------------------
+-- En proyectos con Postgres 17 las tablas nuevas no reciben automáticamente
+-- SELECT/INSERT/UPDATE/DELETE para los roles de la API. Las políticas RLS
+-- anteriores siguen decidiendo qué fila puede ver o modificar cada usuario.
+grant usage on schema public to authenticated, service_role;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant all on all tables in schema public to service_role;
+grant usage, select on all sequences in schema public to authenticated, service_role;
+
+alter default privileges in schema public
+  grant select, insert, update, delete on tables to authenticated;
+alter default privileges in schema public
+  grant all on tables to service_role;
+alter default privileges in schema public
+  grant usage, select on sequences to authenticated, service_role;
