@@ -37,6 +37,15 @@ update public.profiles p set
 from auth.users u
 where p.id = u.id and lower(u.email) = 'sasy_148@hotmail.com';
 
+-- 3b) Normalizar cualquier rol inválido (ej. "elegir") a CHOFER
+update public.profiles
+set rol = case
+  when upper(rol) = 'PATRIMONIAL' then 'PATRIMONIAL'
+  when upper(rol) = 'ADMIN' then 'ADMIN'
+  else 'CHOFER'
+end
+where upper(coalesce(rol, '')) not in ('CHOFER', 'PATRIMONIAL', 'ADMIN');
+
 -- 4) Correos de destino de las notificaciones
 update public.settings set value = '80296294@huancavelica.edu.pe' where key = 'email_chofer';
 update public.settings set value = 'sasy_148@hotmail.com' where key = 'email_patrimonial';
